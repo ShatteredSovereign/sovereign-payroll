@@ -3,7 +3,8 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { PAYROLL_MODULE_MANIFEST } from '../contract/manifest.ts';
-import { loadPayrollStore } from '../remittance/store.ts';
+import { loadPayrollStore, redactPayrollSnapshot } from '../remittance/store.ts';
+import type { VaultKeyOptions } from '../storage/vault-crypto.ts';
 import { renderPayrollDashboardHtml } from './render.ts';
 
 /** Running local Web UI server handle with bound URL and graceful shutdown. */
@@ -30,7 +31,12 @@ function isReadMethod(method: string | undefined): boolean {
   return method === 'GET' || method === 'HEAD';
 }
 
-function handleRequest(payrollDataDir: string, req: IncomingMessage, res: ServerResponse): void {
+function handleRequest(
+  payrollDataDir: string,
+  vaultOptions: VaultKeyOptions,
+  req: IncomingMessage,
+  res: ServerResponse,
+): void {
   if (!isReadMethod(req.method)) {
     const HTTP_METHOD_NOT_ALLOWED = 405;
     sendJson(res, HTTP_METHOD_NOT_ALLOWED, { error: 'Method not allowed' });
@@ -49,11 +55,11 @@ function handleRequest(payrollDataDir: string, req: IncomingMessage, res: Server
   }
   if (path === '/api/store') {
     const HTTP_OK = 200;
-    sendJson(res, HTTP_OK, loadPayrollStore(payrollDataDir));
+    sendJson(res, HTTP_OK, redactPayrollSnapshot(loadPayrollStore(payrollDataDir, vaultOptions)));
     return;
   }
   if (path === '/') {
-    const html = renderPayrollDashboardHtml(loadPayrollStore(payrollDataDir));
+    const html = renderPayrollDashboardHtml(redactPayrollSnapshot(loadPayrollStore(payrollDataDir, vaultOptions)));
     const HTTP_OK = 200;
     res.writeHead(HTTP_OK, { ...SECURITY_HEADERS, 'content-type': 'text/html; charset=utf-8' });
     res.end(html);
@@ -63,13 +69,23 @@ function handleRequest(payrollDataDir: string, req: IncomingMessage, res: Server
   sendJson(res, HTTP_NOT_FOUND, { error: 'Not found' });
 }
 
+function pickVaultOptions(options: VaultKeyOptions): VaultKeyOptions {
+  return {
+    ...(options.vaultKey !== undefined ? { vaultKey: options.vaultKey } : {}),
+    ...(options.keyFilePath !== undefined ? { keyFilePath: options.keyFilePath } : {}),
+    ...(options.requireExplicitKey !== undefined ? { requireExplicitKey: options.requireExplicitKey } : {}),
+    ...(options.env !== undefined ? { env: options.env } : {}),
+  };
+}
+
 /** Starts the standalone Sovereign Payroll UI server bound strictly to 127.0.0.1. */
 export async function startPayrollUiServer(options: {
   payrollDataDir: string;
   port?: number;
-}): Promise<PayrollUiServerHandle> {
+} & VaultKeyOptions): Promise<PayrollUiServerHandle> {
+  const vaultOptions = pickVaultOptions(options);
   const server: Server = createServer((req, res) => {
-    handleRequest(options.payrollDataDir, req, res);
+    handleRequest(options.payrollDataDir, vaultOptions, req, res);
   });
   await new Promise<void>((resolveListen, rejectListen) => {
     server.once('error', rejectListen);

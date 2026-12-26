@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { runCli } from '../src/cli/index.ts';
-import { loadPayrollStore, lockPayrollPeriod, resolvePayrollDataDir, upsertEmployee } from '../src/index.ts';
+import { loadPayrollStore, lockPayrollPeriod, savePayrollStore, resolvePayrollDataDir, upsertEmployee } from '../src/index.ts';
 
 interface CliResult {
   readonly code: number;
@@ -230,16 +230,15 @@ describe('spay employee add / list and spay run (CLI payroll workflow)', () => {
       const lockedDry = await cli(['run', '--dir', root, '--run-id', 'PR-3', '--pay-date', '2026-01-30', '--period-start', '2026-01-15', '--period-end', '2026-01-28', '--hours', 'e2=40', '--dry-run']);
       assert.equal(lockedDry.code, 2);
 
-      const storePath = join(dir, 'payroll-store.json');
-      const store = JSON.parse(readFileSync(storePath, 'utf8')) as { employees: Record<string, unknown>[] };
+      const store = structuredClone(loadPayrollStore(dir)) as unknown as { employees: Record<string, unknown>[] };
       store.employees[0]!.rateCents = 'lots';
-      writeFileSync(storePath, JSON.stringify(store));
+      savePayrollStore(dir, store as unknown as ReturnType<typeof loadPayrollStore>);
       const corrupt = await cli(['run', '--dir', root, '--run-id', 'PR-4', '--pay-date', '2026-05-01', '--period-start', '2026-04-13', '--period-end', '2026-04-26', '--hours', 'e2=40']);
       assert.equal(corrupt.code, 2);
       assert.match(corrupt.err, /invalid rateCents/);
       store.employees[0]!.rateCents = 1000;
       store.employees[0]!.ytd = { grossCents: -1, ssWagesCents: 0, medicareWagesCents: 0, futaWagesCents: 0, sutaWagesCents: 0 };
-      writeFileSync(storePath, JSON.stringify(store));
+      savePayrollStore(dir, store as unknown as ReturnType<typeof loadPayrollStore>);
       const badYtd = await cli(['run', '--dir', root, '--run-id', 'PR-4', '--pay-date', '2026-05-01', '--period-start', '2026-04-13', '--period-end', '2026-04-26', '--hours', 'e2=40']);
       assert.equal(badYtd.code, 2);
       assert.match(badYtd.err, /invalid YTD/);
