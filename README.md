@@ -52,6 +52,8 @@ node dist/cli/bin.js packets --dir ./my-company --quarter 1
 node dist/cli/bin.js ui --dir ./my-company --port 4175
 ```
 
+The local Web UI uses the Sovereign Flagship Design System: Dark Obsidian by default with a Crisp Paper-Light toggle remembered in this browser, the original 4-pointed Sovereign Crown emblem, Ctrl+K quick jump, an interactive pay-run inspector, withholding / FICA / state tax breakdown, Form 941 / 940 / W-2 summary previews, and a replayable onboarding tutorial (Replay Tutorial in the header).
+
 ## Zero Telemetry & Manual Updates
 
 - Zero background network calls, zero telemetry, zero analytics.
