@@ -1,4 +1,4 @@
-/** Year-indexed Federal and 50-state + DC payroll tax tables. */
+/** Year-indexed Federal and 50-state + DC + VI payroll tax tables. */
 export {
   PAY_PERIODS_PER_YEAR,
   type FederalTaxTable,
@@ -21,6 +21,9 @@ export {
   getStateTaxRule,
   listSupportedStates,
 } from './states.ts';
+export { computePeriodStateTaxCents } from './states-period.ts';
+export { computeCaMethodBPeriodCents } from './states-ca-method-b.ts';
+export { computeNyMethodIiPeriodCents } from './states-ny-method-ii.ts';
 export { getBenefitLimits, listFutaCreditReductionStates } from './federal-limits.ts';
 export { computePeriodFederalWithholdingCents, resolveW4Election } from './w4-withholding.ts';
 export { computePeriodSdiPfmlCents, listActiveSdiPfmlPrograms, listSdiPfmlPrograms } from './states-sdi.ts';

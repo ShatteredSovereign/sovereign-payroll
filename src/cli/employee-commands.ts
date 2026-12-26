@@ -15,11 +15,13 @@ import {
   parseFrequency,
   parseId,
   parseLast4,
+  parseLaL4Code,
   parseName,
   parsePayType,
   parsePositiveCents,
   parseRatePpm,
   parseState,
+  parseStateAllowances,
 } from './payroll-validate.ts';
 
 const OPTIONAL_CENTS_FLAGS: ReadonlyMap<string, keyof EmployeeRecord> = new Map<string, keyof EmployeeRecord>([
@@ -41,6 +43,7 @@ const ADD_SPEC: FlagSpec = {
   valueFlags: new Set([
     '--dir', '--id', '--name', '--ssn-last4', '--pay-type', '--rate-cents', '--frequency',
     '--filing-status', '--state', '--suta-rate-ppm', '--age', '--hsa-coverage', '--employee-count',
+    '--state-allowances', '--la-l4-code',
     ...OPTIONAL_CENTS_FLAGS.keys(),
   ]),
   repeatableFlags: new Set(),
@@ -85,12 +88,16 @@ function parseHsaCoverage(raw: string | undefined): 'self' | 'family' | undefine
 
 function optionalElections(parsed: ParsedFlags): Partial<EmployeeRecord> {
   const coverage = parseHsaCoverage(flagValue(parsed, '--hsa-coverage'));
+  const allowances = flagValue(parsed, '--state-allowances');
+  const laCode = flagValue(parsed, '--la-l4-code');
   return {
     ...(parsed.flags.has('--w4-step2') ? { w4Step2Checkbox: true } : {}),
     ...(parsed.flags.has('--federal-exempt') ? { federalExempt: true } : {}),
     ...(parsed.flags.has('--nra') ? { nonresidentAlien: true } : {}),
     ...(parsed.flags.has('--sdi-exempt') ? { sdiExempt: true } : {}),
     ...(coverage !== undefined ? { hsaCoverage: coverage } : {}),
+    ...(allowances !== undefined ? { stateWithholdingAllowances: parseStateAllowances(allowances) } : {}),
+    ...(laCode !== undefined ? { laStandardDeductionCode: parseLaL4Code(laCode) } : {}),
   };
 }
 

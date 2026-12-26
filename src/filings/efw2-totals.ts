@@ -5,6 +5,7 @@
 import {
   blankRecord, EFW2_W, finishRecord, moneyFieldStarts, putCents, putDigits, putText, zeroMoney,
 } from './efw2-layout.ts';
+import type { TaxYear } from '../tax-tables/types.ts';
 import type { Efw2EmployeeWage } from './efw2-types.ts';
 
 const RT_COUNT_POS = 3;
@@ -60,19 +61,30 @@ export function buildRtRecord(wages: readonly Efw2EmployeeWage[]): string {
   return finishRecord(rec);
 }
 
-function zeroRuMoney(rec: string[]): void {
-  for (const start of moneyFieldStarts('ru')) zeroMoney(rec, start, EFW2_W.money15);
+const TY2026 = 2026;
+const RU_TY2025_BLANK_FIRST = 205;
+const RU_TY2025_BLANK_LAST = 339;
+
+function skipRuZero(taxYear: TaxYear, start: number): boolean {
+  return taxYear < TY2026 && start >= RU_TY2025_BLANK_FIRST && start <= RU_TY2025_BLANK_LAST;
+}
+
+function zeroRuMoney(rec: string[], taxYear: TaxYear): void {
+  for (const start of moneyFieldStarts('ru')) {
+    if (skipRuZero(taxYear, start)) continue;
+    zeroMoney(rec, start, EFW2_W.money15);
+  }
 }
 
 /** RU Total Optional Record. Positions 130-144 and 340-354 remain blank. */
-export function buildRuRecord(optional: readonly Efw2EmployeeWage[]): string {
+export function buildRuRecord(optional: readonly Efw2EmployeeWage[], taxYear: TaxYear): string {
   const rec = blankRecord();
-  zeroRuMoney(rec);
+  zeroRuMoney(rec, taxYear);
   putText(rec, 1, EFW2_W.id, 'RU');
   putDigits(rec, RT_COUNT_POS, EFW2_W.rtCount, String(optional.length));
   putCents(rec, RU_TIPS_POS, EFW2_W.money15, sum(optional, (w) => w.allocatedTipsCents ?? 0));
   putCents(rec, RU_SIMPLE_POS, EFW2_W.money15, sum(optional, (w) => w.simpleIraCents ?? 0));
-  putCents(rec, RU_CASH_POS, EFW2_W.money15, sum(optional, (w) => w.cashTipsCents ?? 0));
+  if (taxYear >= TY2026) putCents(rec, RU_CASH_POS, EFW2_W.money15, sum(optional, (w) => w.cashTipsCents ?? 0));
   return finishRecord(rec);
 }
 

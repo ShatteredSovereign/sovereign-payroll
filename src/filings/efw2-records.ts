@@ -65,7 +65,11 @@ const RS_UI_TAXABLE_POS = 214;
 const RS_TAX_STATE_POS = 274;
 const RS_TAX_WAGES_POS = 276;
 const RS_TAX_WH_POS = 287;
+const RS_ACCOUNT_POS = 248;
+const RS_ACCOUNT_WIDTH = 20;
 const TY2026 = 2026;
+const RO_TY2025_BLANK_FIRST = 155;
+const RO_TY2025_BLANK_LAST = 253;
 
 function putAddress(rec: string[], deliveryStart: number, employer: Efw2Employer): void {
   const zip = splitZip(employer.zipCode);
@@ -167,14 +171,20 @@ export function buildRwRecord(emp: Efw2EmployeeWage): string {
   return finishRecord(rec);
 }
 
-/** True when any RO optional money field is present. */
-export function needsRoRecord(emp: Efw2EmployeeWage): boolean {
-  return (emp.allocatedTipsCents ?? 0) > 0 || (emp.simpleIraCents ?? 0) > 0 || (emp.cashTipsCents ?? 0) > 0;
+/** True when any RO optional money field is present. Cash tips are TY2026-only. */
+export function needsRoRecord(emp: Efw2EmployeeWage, taxYear: TaxYear = TY2026): boolean {
+  if ((emp.allocatedTipsCents ?? 0) > 0 || (emp.simpleIraCents ?? 0) > 0) return true;
+  return taxYear >= TY2026 && (emp.cashTipsCents ?? 0) > 0;
+}
+
+function skipRoZero(taxYear: TaxYear, start: number): boolean {
+  if (taxYear >= TY2026) return start === RO_UNCOLLECTED_TIPS_POS;
+  return start >= RO_TY2025_BLANK_FIRST && start <= RO_TY2025_BLANK_LAST;
 }
 
 function zeroRoMoney(rec: string[], taxYear: TaxYear): void {
   for (const start of moneyFieldStarts('ro')) {
-    if (taxYear >= TY2026 && start === RO_UNCOLLECTED_TIPS_POS) continue;
+    if (skipRoZero(taxYear, start)) continue;
     zeroMoney(rec, start, EFW2_W.money11);
   }
 }
@@ -186,8 +196,12 @@ export function buildRoRecord(emp: Efw2EmployeeWage, taxYear: TaxYear): string {
   putText(rec, 1, EFW2_W.id, 'RO');
   putCents(rec, RO_TIPS_POS, EFW2_W.money11, emp.allocatedTipsCents ?? 0);
   putCents(rec, RO_SIMPLE_POS, EFW2_W.money11, emp.simpleIraCents ?? 0);
-  putCents(rec, RO_CASH_POS, EFW2_W.money11, emp.cashTipsCents ?? 0);
+  if (taxYear >= TY2026) putCents(rec, RO_CASH_POS, EFW2_W.money11, emp.cashTipsCents ?? 0);
   return finishRecord(rec);
+}
+
+function rsAccountNumber(emp: Efw2EmployeeWage): string {
+  return (emp.stateEmployerAccountNumber ?? '').replaceAll(/[^\x20-\x7E]/g, '');
 }
 
 /** RS State Wage Record. FIPS numeric codes occupy positions 3-4 and 274-275. */
@@ -206,6 +220,7 @@ export function buildRsRecord(emp: Efw2EmployeeWage, taxYear: TaxYear): string {
   putText(rec, RS_PERIOD_POS, EFW2_W.period, `12${taxYear}`);
   putCents(rec, RS_UI_WAGES_POS, EFW2_W.money11, wages);
   putCents(rec, RS_UI_TAXABLE_POS, EFW2_W.money11, wages);
+  putText(rec, RS_ACCOUNT_POS, RS_ACCOUNT_WIDTH, rsAccountNumber(emp));
   putText(rec, RS_TAX_STATE_POS, EFW2_W.state, fips);
   putCents(rec, RS_TAX_WAGES_POS, EFW2_W.money11, wages);
   putCents(rec, RS_TAX_WH_POS, EFW2_W.money11, emp.stateTaxCents ?? 0);

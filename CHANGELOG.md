@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CPA audit P1: Louisiana Head of Household and L-4 code `0`, USVI FUTA credit reduction, TY2025 SDI/PFML rates, California Method B and New York Method II withholding, TY2025 EFW2 blank reserved fields, and RS state employer account numbers.
 - Spec A/C payroll engine: TY2025 Pub 15-T standard deduction stays `$15,000/$30,000/$22,500`; TY2026 Pub 15-T uses `$16,100/$32,200/$24,150`. Louisiana payroll withholding is **3.09%** (not the 3.00% IT-540 rate). 2020+ W-4 Steps 2–4, 401(k)/HSA/FSA caps, Form 940 Schedule A FUTA credit reduction, 10 priority progressive 2026 states, and 15 active SDI/PFML programs.
 - SSA EFW2: records are placed by Pub 42-007 1-indexed positions (RA company name 38–94, submitter name 217–273, RW wages 188–198) and now include RO/RS/RU/RV plus Box 12/13. Portal sheets format amounts with thousands separators; unreasonable hour counts report the 0–1000 cap.
 - npm package contents: the published tarball now includes `SECURITY.md` alongside `README.md`, `LICENSE`, and `CHANGELOG.md`, and explicitly excludes source maps (`*.map`) and `*.tsbuildinfo` build metadata.

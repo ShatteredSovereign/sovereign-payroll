@@ -56,6 +56,7 @@ export {
 export {
   computeAnnualFederalTaxCents,
   computeAnnualStateTaxCents,
+  computePeriodStateTaxCents,
   computePeriodSutaCents,
   evaluateBracketsCents,
   computePeriodFederalWithholdingCents,

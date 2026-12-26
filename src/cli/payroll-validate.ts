@@ -66,7 +66,21 @@ export function parseFilingStatus(raw: string): FilingStatus {
   return parseEnum(raw, FILING_STATUSES, '--filing-status') as FilingStatus;
 }
 
-/** Validates --state against the 50 states + DC registry. */
+const LA_L4_CODES: ReadonlySet<string> = new Set(['0', '1', '2']);
+
+/** Validates --state-allowances as a non-negative integer. */
+export function parseStateAllowances(raw: string): number {
+  return parseCents(raw, '--state-allowances');
+}
+
+/** Validates Louisiana L-4 Block A standard-deduction code 0, 1, or 2. */
+export function parseLaL4Code(raw: string): '0' | '1' | '2' {
+  const value = raw.trim();
+  if (!LA_L4_CODES.has(value)) fail('INVALID_INPUT', '--la-l4-code must be 0, 1, or 2.');
+  return value as '0' | '1' | '2';
+}
+
+/** Validates --state against the 50 states + DC + VI registry. */
 export function parseState(raw: string): StateCode {
   return getStateTaxRule(raw).code;
 }

@@ -15,6 +15,8 @@ export interface Efw2Employer {
   readonly contactEmail: string;
   readonly contactPhone?: string;
   readonly userId?: string;
+  /** Optional state unemployment account number written to RS positions 248-267. */
+  readonly stateEmployerAccountNumber?: string;
 }
 
 /** Annual W-2 employee wage record for SSA EFW2 RW/RO/RS/RT records. */
@@ -43,6 +45,8 @@ export interface Efw2EmployeeWage {
   readonly stateCode?: string;
   readonly stateWagesCents?: number;
   readonly stateTaxCents?: number;
+  /** Optional state employer account number for RS 248-267; overrides the employer value. */
+  readonly stateEmployerAccountNumber?: string;
   readonly statutoryEmployee?: boolean;
   readonly retirementPlan?: boolean;
   readonly thirdPartySickPay?: boolean;

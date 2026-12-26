@@ -20,11 +20,11 @@ describe('2024-2026 Federal + 50-state + DC tax tables', () => {
     assert.throws(() => getFederalTaxTable(2020), PayrollError);
   });
 
-  it('covers all 50 states + DC (51 jurisdictions) including 9 no-income-tax states and LA 2024 vs 2025/2026 reform', () => {
+  it('covers all 50 states + DC + VI (52 jurisdictions) including no-income-tax jurisdictions and LA 2024 vs 2025/2026 reform', () => {
     const all = listSupportedStates();
-    assert.equal(all.length, 51);
+    assert.equal(all.length, 52);
     const noTax = all.filter((s) => !s.hasIncomeTax).map((s) => s.code).sort();
-    assert.deepEqual(noTax, ['AK', 'FL', 'NH', 'NV', 'SD', 'TN', 'TX', 'WA', 'WY']);
+    assert.deepEqual(noTax, ['AK', 'FL', 'NH', 'NV', 'SD', 'TN', 'TX', 'VI', 'WA', 'WY']);
 
     assert.equal(
       computeAnnualStateTaxCents({ annualTaxableWagesCents: 10_000_000, stateCode: 'TX', filingStatus: 'single', taxYear: 2026 }),
