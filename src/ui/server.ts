@@ -4,7 +4,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { PAYROLL_MODULE_MANIFEST } from '../contract/manifest.ts';
 import { loadPayrollStore, redactPayrollSnapshot } from '../remittance/store.ts';
-import type { VaultKeyOptions } from '../storage/vault-crypto.ts';
+import type { VaultKeyOptions } from '../storage/vault-key.ts';
 import { renderPayrollDashboardHtml } from './render.ts';
 
 /** Running local Web UI server handle with bound URL and graceful shutdown. */
