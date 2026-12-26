@@ -116,10 +116,17 @@ function errorCode(err: unknown): string | undefined {
 describe('CPA archive masking and client isolation regressions', () => {
   it('classifies sensitive keys and raw identifier patterns', () => {
     assert.equal(sensitiveKind('ssnLast4'), undefined);
+    assert.equal(sensitiveKind('ssn_last4'), undefined);
     assert.equal(sensitiveKind('employeeSsn'), 'ssn');
+    assert.equal(sensitiveKind('socialSecurityNumber'), 'ssn');
     assert.equal(sensitiveKind('employerEin'), 'ein');
     assert.equal(sensitiveKind('taxId'), 'ein');
+    assert.equal(sensitiveKind('tax_id'), 'ein');
     assert.equal(sensitiveKind('abaRoutingNumber'), 'bank');
+    assert.equal(sensitiveKind('routing_number'), 'bank');
+    assert.equal(sensitiveKind('acctNumber'), 'bank');
+    assert.equal(sensitiveKind('aba'), 'bank');
+    assert.equal(sensitiveKind('accountNumbers'), 'bank');
     assert.equal(sensitiveKind('directDepositAccount'), 'bank');
     assert.equal(sensitiveKind('stateEmployerAccountNumber'), 'state');
     assert.equal(sensitiveKind('sutaAccountNumber'), 'state');

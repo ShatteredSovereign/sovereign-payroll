@@ -77,15 +77,45 @@ function findOwnedTarget(store: ClientPayrollStore, fileId: string, clientId: st
   return file;
 }
 
+function linkHashPayload(link: PayrollRolloverLink): Omit<PayrollRolloverLink, 'hash'> {
+  return {
+    clientId: link.clientId,
+    sourceTaxYear: link.sourceTaxYear,
+    targetTaxYear: link.targetTaxYear,
+    sourceFileId: link.sourceFileId,
+    targetFileId: link.targetFileId,
+    carriedEmployeeIds: link.carriedEmployeeIds,
+    excludedEmployeeIds: link.excludedEmployeeIds,
+  };
+}
+
+function assertLinkHash(link: PayrollRolloverLink): void {
+  if (sha256Canonical(linkHashPayload(link)) !== link.hash) {
+    fail('INVALID_INPUT', `Rollover link hash mismatch for ${link.targetFileId}.`);
+  }
+}
+
+function assertTargetTaxYear(file: ClientPayrollFile, targetTaxYear: number): void {
+  if (file.taxYear !== targetTaxYear) {
+    fail(
+      'INVALID_INPUT',
+      `Rolled-over payroll file tax year ${file.taxYear} does not match target tax year ${targetTaxYear}.`,
+    );
+  }
+}
+
 function existingResult(
   store: ClientPayrollStore,
   link: PayrollRolloverLink,
   clientId: string,
+  targetTaxYear: number,
 ): RolloverClientPayrollYearResult {
   if (link.clientId !== clientId) {
     fail('INVALID_INPUT', `Rollover link for ${link.targetFileId} belongs to a different client.`);
   }
   const file = findOwnedTarget(store, link.targetFileId, clientId);
+  assertLinkHash(link);
+  assertTargetTaxYear(file, targetTaxYear);
   return {
     alreadyRolledOver: true,
     store,
@@ -116,7 +146,7 @@ export function rolloverClientPayrollYear(
   const clientId = assertSafeClientId(input.clientId, 'clientId');
   const { sourceTaxYear, targetTaxYear } = resolveYears(input);
   const existing = findLink(store, clientId, sourceTaxYear, targetTaxYear);
-  if (existing !== undefined) return existingResult(cloneStore(store), existing, clientId);
+  if (existing !== undefined) return existingResult(cloneStore(store), existing, clientId, targetTaxYear);
   const source = requireSourceFile(store, clientId, sourceTaxYear);
   assertTargetFree(store, clientId, targetTaxYear);
   const file = buildRolledPayrollFile(source, targetTaxYear);
