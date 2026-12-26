@@ -10,31 +10,44 @@ function digest(id: string, kind: string, payload: unknown): ClientArchiveArtifa
   return { id, kind, sha256: sha256Canonical(payload) };
 }
 
-function filingsOfKind(file: ClientPayrollFile, kind: '941' | '940' | 'W-2'): unknown[] {
-  return file.filings.filter((row) => row.kind === kind).map((row) => maskArchiveRecord(row));
+function filingsOfKind(file: ClientPayrollFile, kind: '941' | '940' | 'W-2', includeSensitive: boolean): unknown[] {
+  return file.filings.filter((row) => row.kind === kind).map((row) => maskArchiveRecord(row, includeSensitive));
 }
 
 /** Collects masked payroll files for a client, sorted by tax year. */
-export function collectMaskedFiles(store: ClientPayrollStore, clientId: string): Record<string, unknown>[] {
-  return listClientPayrollFiles(store, clientId).map((file) => maskPayrollFile(file));
+export function collectMaskedFiles(
+  store: ClientPayrollStore,
+  clientId: string,
+  includeSensitive = false,
+): Record<string, unknown>[] {
+  return listClientPayrollFiles(store, clientId).map((file) => maskPayrollFile(file, includeSensitive));
 }
 
 /** Collects masked pay runs across a client's years. */
-export function collectMaskedPayRuns(store: ClientPayrollStore, clientId: string): unknown[] {
-  return listClientPayrollFiles(store, clientId).flatMap((file) => file.payRuns.map((run) => maskArchiveRecord(run)));
+export function collectMaskedPayRuns(
+  store: ClientPayrollStore,
+  clientId: string,
+  includeSensitive = false,
+): unknown[] {
+  return listClientPayrollFiles(store, clientId).flatMap((file) =>
+    file.payRuns.map((run) => maskArchiveRecord(run, includeSensitive)));
 }
 
 /** Collects masked 941 / 940 / W-2 filing summaries. */
-export function collectMaskedFilings(store: ClientPayrollStore, clientId: string): {
+export function collectMaskedFilings(
+  store: ClientPayrollStore,
+  clientId: string,
+  includeSensitive = false,
+): {
   quarterly941: unknown[];
   annual940: unknown[];
   w2: unknown[];
 } {
   const files = listClientPayrollFiles(store, clientId);
   return {
-    quarterly941: files.flatMap((file) => filingsOfKind(file, '941')),
-    annual940: files.flatMap((file) => filingsOfKind(file, '940')),
-    w2: files.flatMap((file) => filingsOfKind(file, 'W-2')),
+    quarterly941: files.flatMap((file) => filingsOfKind(file, '941', includeSensitive)),
+    annual940: files.flatMap((file) => filingsOfKind(file, '940', includeSensitive)),
+    w2: files.flatMap((file) => filingsOfKind(file, 'W-2', includeSensitive)),
   };
 }
 

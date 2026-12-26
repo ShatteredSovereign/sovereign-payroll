@@ -5,26 +5,33 @@ import { fail } from '../core/errors.ts';
 import { sha256Canonical } from './canonical.ts';
 import { asRecord } from './copy.ts';
 import { containsRawTin } from './mask.ts';
+import { containsDashedRawTin, isUnmaskedSensitive, sensitiveKind } from './sensitive.ts';
 import type { ClientArchiveArtifactDigest, ClientPayrollArchiveVerification } from './types.ts';
 import { CLIENT_ARCHIVE_SCHEMA } from './types.ts';
 
-const TIN_KEYS: ReadonlySet<string> = new Set(['ssn', 'ein', 'tin']);
-
-function assertMaskedTin(value: unknown, key: string | undefined): void {
-  if (typeof value === 'string' && key !== undefined && TIN_KEYS.has(key) && containsRawTin(value)) {
-    fail('INVALID_INPUT', 'Client payroll archive contains an unmasked SSN or TIN.');
-  }
+function leakMessage(): never {
+  fail('INVALID_INPUT', 'Client payroll archive contains an unmasked SSN, TIN, routing, or account number.');
 }
 
-function walkRawTin(value: unknown, key: string | undefined): void {
-  assertMaskedTin(value, key);
+function assertMaskedString(value: string, key: string | undefined): void {
+  if (containsDashedRawTin(value)) leakMessage();
+  if (key === undefined) return;
+  if (sensitiveKind(key) !== undefined && containsRawTin(value) && !value.includes('*')) leakMessage();
+  if (isUnmaskedSensitive(key, value)) leakMessage();
+}
+
+function walkArchiveSecrets(value: unknown, key: string | undefined): void {
+  if (typeof value === 'string') {
+    assertMaskedString(value, key);
+    return;
+  }
   if (Array.isArray(value)) {
-    for (const item of value) walkRawTin(item, key);
+    for (const item of value) walkArchiveSecrets(item, key);
     return;
   }
   if (typeof value !== 'object' || value === null) return;
   for (const [childKey, child] of Object.entries(value as Record<string, unknown>)) {
-    walkRawTin(child, childKey);
+    walkArchiveSecrets(child, childKey);
   }
 }
 
@@ -85,12 +92,12 @@ function verifyManifest(rec: Record<string, unknown>): string {
   return claimed;
 }
 
-/** Verifies schema, masked TINs, per-artifact digests, and the manifest checksum. */
+/** Verifies schema, recursively masked secrets, per-artifact digests, and the manifest checksum. */
 export function verifyClientPayrollArchive(raw: unknown): ClientPayrollArchiveVerification {
   const rec = asRecord(raw, 'client payroll archive');
   requireSchema(rec);
   if (typeof rec['clientId'] !== 'string') fail('INVALID_INPUT', 'Client payroll archive clientId is required.');
-  walkRawTin(rec, undefined);
+  walkArchiveSecrets(rec, undefined);
   verifyArtifacts(rec);
   const manifestSha256 = verifyManifest(rec);
   return { ok: true, clientId: rec['clientId'], manifestSha256 };

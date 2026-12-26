@@ -72,6 +72,8 @@ describe('client-file branch coverage for masking, migration, rollover, and veri
     assert.equal((maskArchiveRecord({ ssn: '123-45-6789', tin: '12-3456789' }) as { ssn: string }).ssn, '***-**-6789');
     const noLists = maskPayrollFile({ companyName: 'Bare' });
     assert.deepEqual(noLists['employees'], []);
+    assert.deepEqual(maskPayrollFile(null)['employees'], []);
+    assert.equal(maskPayrollFile({ ein: '98-7654321' }, true)['ein'], '98-7654321');
   });
 
   it('migrates catalogs from arrays or single files and strips blank optional ids', () => {

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Security
+
+- Client-binder archives now deep-mask every nested SSN, EIN, TIN, routing number, bank account, direct-deposit account, and state employer / SUTA / withholding account across payroll files, pay runs, filings, remittances, and contractor batches. Raw dashed SSNs and EINs under unknown fields are masked unless `includeSensitive` is explicitly requested. `verifyClientPayrollArchive` scans the entire archive JSON and fails closed if any unmasked identifier or account number remains.
+- Repeat YoY rollover now requires both `fileId` and `clientId` before returning an existing target file, and fails closed on a cross-client `fileId` collision or a rollover pointer that resolves to another client's file.
+
+### Fixed
+
+- Exporting a client-binder archive for a `clientId` with no payroll files now fails closed with `NOT_FOUND` instead of returning an empty passing archive.
+- YoY rollover no longer carries employees, contractors, deductions, or benefit plans whose `clientId` belongs to a different client.
+
 - Client-file YoY linking: optional `clientId` / `engagementId` on payroll client files, pay runs, and Form 941 / 940 / W-2 filing records (omitted fields stay backward-compatible). `listClientPayrollFiles` and `listClientYears` return deterministic client-scoped results sorted by tax year.
 - Idempotent YoY rollover (`rolloverClientPayrollYear` / `rolloverPayrollFile`) carries active employees, W-4 / state / LA L-4 elections, SUTA rates, employer tax identifiers, and recurring deductions / benefit plans into `targetTaxYear` (default `sourceTaxYear + 1`). Terminated employees are excluded and listed in the rollover summary. YTD wage, tax, and deduction accumulators reset to `0`. Prior-year files stay immutable. Repeating the same `(clientId, sourceTaxYear, targetTaxYear)` returns the existing rolled-over file. Missing source years and `targetTaxYear <= sourceTaxYear` fail closed.
 - Lossless additive schema migration (`migratePayrollClientFile` / `migratePayrollClientCatalog`) fills required defaults and preserves unknown fields on older or newer client-to-CPA handoff records.
