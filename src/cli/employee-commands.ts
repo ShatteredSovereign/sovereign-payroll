@@ -3,7 +3,9 @@
  * using the same payroll store (<dir>/payroll/payroll-store.json) as the local Web UI.
  */
 import { resolvePayrollDataDir } from '../contract/manifest.ts';
-import { fail } from '../core/errors.ts';
+import { fail, PayrollError } from '../core/errors.ts';
+import { runPayPeriodCommand } from './run-command.ts';
+
 import type { EmployeeRecord } from '../engine/types.ts';
 import { loadPayrollStore, upsertEmployee } from '../remittance/store.ts';
 import { flagValue, parseFlags, requireFlag, type FlagSpec, type ParsedFlags } from './payroll-flags.ts';
@@ -119,4 +121,39 @@ export function runEmployeeCommand(argv: readonly string[], out: CommandOutput):
   const handler = EMPLOYEE_SUBCOMMANDS.get(sub);
   if (!handler) fail('INVALID_INPUT', `Unknown employee subcommand: ${sub || '(none)'}. Use "spay employee add" or "spay employee list".`);
   return handler(argv.slice(1), out);
+}
+
+const EXIT_USAGE = 2;
+
+/** Output streams needed by the payroll CLI commands. */
+export interface PayrollCommandIo {
+  readonly stdout: (text: string) => void;
+  readonly stderr: (text: string) => void;
+}
+
+function describeUnknown(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+function runGuarded(action: () => number, io: PayrollCommandIo): number {
+  try {
+    return action();
+  } catch (err) {
+    if (err instanceof PayrollError) {
+      io.stderr(`${err.code}: ${err.message}`);
+    } else {
+      io.stderr(`IO_ERROR: ${describeUnknown(err)}`);
+    }
+    return EXIT_USAGE;
+  }
+}
+
+/** Handles `spay employee <add|list> ...` (argv excludes `employee`). */
+export function handleEmployeeCli(argv: readonly string[], io: PayrollCommandIo): number {
+  return runGuarded(() => runEmployeeCommand(argv, io), io);
+}
+
+/** Handles `spay run ...` (argv excludes `run`). */
+export function handleRunCli(argv: readonly string[], io: PayrollCommandIo): number {
+  return runGuarded(() => runPayPeriodCommand(argv, io), io);
 }
