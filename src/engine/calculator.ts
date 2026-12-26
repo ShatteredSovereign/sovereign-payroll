@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { fail } from '../core/errors.ts';
 import { assertNonNegativeCents, sumCents } from '../core/money.ts';
 import { PAY_PERIODS_PER_YEAR, type TaxYear } from '../tax-tables/types.ts';
+import { capPeriodBenefits } from './benefit-caps.ts';
 import { computeEmployeeTaxes } from './withholding.ts';
 import type {
   ContractorPaymentInput,
@@ -41,17 +42,15 @@ function computeEarningsCents(emp: EmployeeRecord, entry: PayEntryInput) {
   };
 }
 
-function extractDeductions(emp: EmployeeRecord) {
-  const preTax401kCents = assertNonNegativeCents(emp.preTax401kCents ?? 0, 'preTax401kCents');
-  const preTaxHsaCents = assertNonNegativeCents(emp.preTaxHsaCents ?? 0, 'preTaxHsaCents');
-  const preTaxSection125Cents = assertNonNegativeCents(emp.preTaxSection125Cents ?? 0, 'preTaxSection125Cents');
+function extractDeductions(emp: EmployeeRecord, taxYear: TaxYear) {
+  const capped = capPeriodBenefits(emp, taxYear);
   const postTaxDeductionCents = assertNonNegativeCents(emp.postTaxDeductionCents ?? 0, 'postTaxDeductionCents');
   const garnishmentCents = assertNonNegativeCents(emp.garnishmentCents ?? 0, 'garnishmentCents');
   return {
-    preTax401kCents,
-    preTaxHsaCents,
-    preTaxSection125Cents,
-    totalPreTaxCents: preTax401kCents + preTaxHsaCents + preTaxSection125Cents,
+    ...capped,
+    totalPreTaxCents:
+      capped.preTax401kCents + capped.preTaxHsaCents + capped.preTaxSection125Cents +
+      capped.preTaxHealthFsaCents + capped.preTaxDependentCareFsaCents,
     postTaxDeductionCents,
     garnishmentCents,
   };
@@ -60,7 +59,7 @@ function extractDeductions(emp: EmployeeRecord) {
 function buildPayStub(emp: EmployeeRecord, entry: PayEntryInput, taxYear: TaxYear): PayStub {
   const earnings = computeEarningsCents(emp, entry);
   const grossPayCents = earnings.regularPayCents + earnings.overtimePayCents + earnings.supplementalPayCents;
-  const ded = extractDeductions(emp);
+  const ded = extractDeductions(emp, taxYear);
   const taxes = computeEmployeeTaxes({
     employee: emp,
     taxYear,
@@ -69,15 +68,19 @@ function buildPayStub(emp: EmployeeRecord, entry: PayEntryInput, taxYear: TaxYea
     preTax401kCents: ded.preTax401kCents,
     preTaxHsaCents: ded.preTaxHsaCents,
     preTaxSection125Cents: ded.preTaxSection125Cents,
+    preTaxHealthFsaCents: ded.preTaxHealthFsaCents,
+    preTaxDependentCareFsaCents: ded.preTaxDependentCareFsaCents,
   });
   const totalEmployeeTaxesCents =
     taxes.federalIncomeTaxCents +
     taxes.stateIncomeTaxCents +
     taxes.employeeSsCents +
     taxes.employeeMedicareCents +
-    taxes.additionalMedicareCents;
+    taxes.additionalMedicareCents +
+    taxes.employeeSdiPfmlCents;
   const totalEmployerTaxesCents =
-    taxes.employerSsCents + taxes.employerMedicareCents + taxes.employerFutaCents + taxes.employerSutaCents;
+    taxes.employerSsCents + taxes.employerMedicareCents + taxes.employerFutaCents +
+    taxes.employerSutaCents + taxes.employerSdiPfmlCents;
   const netPayCents =
     grossPayCents - ded.totalPreTaxCents - totalEmployeeTaxesCents - ded.postTaxDeductionCents - ded.garnishmentCents;
 
@@ -110,6 +113,8 @@ function summarizeRun(stubs: readonly PayStub[]): PayRunTotals {
     employerFicaCents: sumCents(stubs.map((s) => s.taxes.employerSsCents + s.taxes.employerMedicareCents)),
     employerFutaCents: sumCents(stubs.map((s) => s.taxes.employerFutaCents)),
     employerSutaCents: sumCents(stubs.map((s) => s.taxes.employerSutaCents)),
+    employeeSdiPfmlCents: sumCents(stubs.map((s) => s.taxes.employeeSdiPfmlCents)),
+    employerSdiPfmlCents: sumCents(stubs.map((s) => s.taxes.employerSdiPfmlCents)),
     totalEmployeeTaxesCents: sumCents(stubs.map((s) => s.totalEmployeeTaxesCents)),
     totalEmployerTaxesCents: sumCents(stubs.map((s) => s.totalEmployerTaxesCents)),
     totalPostTaxCents: sumCents(stubs.map((s) => s.postTaxDeductionCents)),

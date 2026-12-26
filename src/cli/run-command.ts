@@ -141,6 +141,11 @@ function addYtd(before: EmployeeYtd, stub: PayStub): EmployeeYtd {
     medicareWagesCents: before.medicareWagesCents + stub.taxes.medicareTaxableWagesCents,
     futaWagesCents: before.futaWagesCents + stub.taxes.futaTaxableWagesCents,
     sutaWagesCents: before.sutaWagesCents + stub.taxes.sutaTaxableWagesCents,
+    sdiWagesCents: (before.sdiWagesCents ?? before.grossCents) + stub.taxes.sdiTaxableWagesCents,
+    electiveDeferralCents: (before.electiveDeferralCents ?? 0) + stub.preTax401kCents,
+    hsaCents: (before.hsaCents ?? 0) + stub.preTaxHsaCents,
+    healthFsaCents: (before.healthFsaCents ?? 0) + stub.preTaxHealthFsaCents,
+    dependentCareFsaCents: (before.dependentCareFsaCents ?? 0) + stub.preTaxDependentCareFsaCents,
   };
 }
 

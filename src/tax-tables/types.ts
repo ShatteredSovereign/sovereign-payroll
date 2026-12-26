@@ -4,7 +4,7 @@
 
 export type TaxYear = 2024 | 2025 | 2026;
 
-export type FilingStatus = 'single' | 'married' | 'head_of_household';
+export type FilingStatus = 'single' | 'married' | 'head_of_household' | 'married_filing_separately';
 
 export type PayFrequency = 'weekly' | 'biweekly' | 'semimonthly' | 'monthly';
 
@@ -48,15 +48,35 @@ export type StateCode =
   | 'SC' | 'SD' | 'TN' | 'TX' | 'UT' | 'VT' | 'VA' | 'WA' | 'WV' | 'WI'
   | 'WY';
 
+/** Year-specific state withholding override (CPA REVIEW ITEM). */
+export interface StateYearOverride {
+  readonly withholdingRatePpm: number;
+  readonly singleStdDeductionCents: number;
+  readonly marriedStdDeductionCents?: number;
+  readonly personalExemptionCents?: number;
+  readonly taxableThresholdSingleCents?: number;
+  readonly taxableThresholdMarriedCents?: number;
+  readonly taxCreditSingleCents?: number;
+  readonly brackets?: readonly TaxBracket[];
+  readonly bracketsMarried?: readonly TaxBracket[];
+  readonly status?: string;
+}
+
 /** Schema-driven state withholding, SUTA wage base, and portal metadata rule. */
 export interface StateTaxRule {
   readonly code: StateCode;
   readonly name: string;
   readonly hasIncomeTax: boolean;
-  /** Default withholding rate in ppm (2025/2026 flat or representative effective table rate). */
+  /** Default withholding rate in ppm (2026 flat or representative remaining-progressive rate). */
   readonly withholdingRatePpm: number;
-  /** Annual standard deduction in cents for single filer (married = 2x unless overridden). */
+  /** Annual standard deduction in cents for single filer. */
   readonly singleStdDeductionCents: number;
+  /** Annual standard deduction in cents for married filing jointly, when not 2x single. */
+  readonly marriedStdDeductionCents?: number;
+  readonly personalExemptionCents?: number;
+  readonly taxableThresholdSingleCents?: number;
+  readonly taxableThresholdMarriedCents?: number;
+  readonly taxCreditSingleCents?: number;
   /** SUTA taxable wage base in cents. */
   readonly sutaWageBaseCents: number;
   /** Default new-employer SUTA rate in ppm (employers supply their assigned rate). */
@@ -67,9 +87,5 @@ export interface StateTaxRule {
   /** Primary state SUTA portal name. */
   readonly sutaPortal: string;
   /** Optional year-specific override (e.g. Louisiana 2024 vs 2025/2026 reform). */
-  readonly yearOverrides?: Readonly<Partial<Record<TaxYear, {
-    readonly withholdingRatePpm: number;
-    readonly singleStdDeductionCents: number;
-    readonly brackets?: readonly TaxBracket[];
-  }>>>;
+  readonly yearOverrides?: Readonly<Partial<Record<TaxYear, StateYearOverride>>>;
 }

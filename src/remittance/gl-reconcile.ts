@@ -78,6 +78,7 @@ export function buildPayRunAccrualJournal(run: PayRunResult): GlJournalPayload {
       { accountCode: '2120', accountName: 'FUTA Payroll Tax Payable', debitCents: 0, creditCents: t.employerFutaCents },
       { accountCode: '2130', accountName: 'State Income Tax Withholding Payable', debitCents: 0, creditCents: t.stateIncomeTaxCents },
       { accountCode: '2140', accountName: 'State SUTA Unemployment Tax Payable', debitCents: 0, creditCents: t.employerSutaCents },
+      { accountCode: '2160', accountName: 'State SDI/PFML Payable', debitCents: 0, creditCents: t.employeeSdiPfmlCents + t.employerSdiPfmlCents },
       { accountCode: '2150', accountName: 'Employee Benefits & Deductions Payable', debitCents: 0, creditCents: deductionsLiability },
     ],
   });

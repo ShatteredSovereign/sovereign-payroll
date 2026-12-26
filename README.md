@@ -27,10 +27,11 @@ This repository is the MIT source for Sovereign Payroll, a desktop-first payroll
 - **Year-Indexed Federal + 50-State + DC Tax Engine (2024, 2025, 2026)**:
   - W-2 employees (salaried, hourly, 1.5x overtime, supplemental wages, pre-tax 401(k)/HSA/Section 125, post-tax deductions, garnishments) and 1099-NEC contractors.
   - Deterministic IRS Pub 15-T percentage-method federal withholding, Social Security wage base caps ($168,600 / $176,100 / $184,500), Medicare + Additional Medicare (> $200,000), and FUTA (0.6% net on $7,000 cap).
-  - Schema-driven 50-state + DC registry (all 9 no-income-tax states, Louisiana 2024 graduated brackets + 2025/2026 3.0% flat reform, plus all 40 remaining states + DC with configurable employer SUTA rates).
+  - Schema-driven 50-state + DC registry (all 9 no-income-tax states, Louisiana 2024 graduated brackets + 2025/2026 **3.09% payroll withholding** (LDR formula; 3.00% is the IT-540 income-tax rate), plus remaining states with configurable employer SUTA rates).
+  - TY2025 Pub 15-T withholding standard deduction remains `$15,000` / `$30,000` / `$22,500`; TY2026 Pub 15-T uses `$16,100` / `$32,200` / `$24,150`.
   - Exact integer-cent money math (no floats) with automatic conservation tie-outs and content-based idempotency keys.
 - **Portal-Ready Filing & Remittance Packets**:
-  - **SSA `EFW2`** 512-byte fixed-width flat files (`RA/RE/RW/RT/RF`) for W-2/W-3 uploads.
+  - **SSA `EFW2`** 512-byte fixed-width flat files (`RA/RE/RW/RO/RS/RT/RU/RV/RF`) using SSA Pub 42-007 1-indexed positions.
   - **SUTA `ICESA`** 275-byte fixed-width (`A/E/S/T/F`) and formula-safe CSV quarterly wage files.
   - **`NACHA` ACH** 94-character PPD direct-deposit batch files (10-line blocked).
   - **Form 941 / 940 / W-2 / W-3 / 1099-NEC** workpapers.

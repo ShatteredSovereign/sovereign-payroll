@@ -3,7 +3,7 @@
  * Covers EFTPS (Federal 941/940), Louisiana LaTAP (Form L-1 quarterly & L-3 annual),
  * Louisiana LWC HiRE SUTA, and generic state withholding/SUTA templates for all 50 states + DC.
  */
-import { formatCents, sumCents } from '../core/money.ts';
+import { formatCentsGrouped, sumCents } from '../core/money.ts';
 import type { PayRunResult } from '../engine/types.ts';
 import { getStateTaxRule } from '../tax-tables/states.ts';
 import type { StateCode, TaxYear } from '../tax-tables/types.ts';
@@ -44,7 +44,7 @@ function quarterDueDate(taxYear: TaxYear, quarter: 1 | 2 | 3 | 4): string {
 }
 
 function makeLine(box: string, label: string, amountCents: number): PortalEntryLine {
-  return { box, label, amountCents, formatted: `$${formatCents(amountCents)}` };
+  return { box, label, amountCents, formatted: `$${formatCentsGrouped(amountCents)}` };
 }
 
 /** Generates a box-by-box EFTPS Federal 941 deposit entry sheet. */

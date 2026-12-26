@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Spec A/C payroll engine: TY2025 Pub 15-T standard deduction stays `$15,000/$30,000/$22,500`; TY2026 Pub 15-T uses `$16,100/$32,200/$24,150`. Louisiana payroll withholding is **3.09%** (not the 3.00% IT-540 rate). 2020+ W-4 Steps 2–4, 401(k)/HSA/FSA caps, Form 940 Schedule A FUTA credit reduction, 10 priority progressive 2026 states, and 15 active SDI/PFML programs.
+- SSA EFW2: records are placed by Pub 42-007 1-indexed positions (RA company name 38–94, submitter name 217–273, RW wages 188–198) and now include RO/RS/RU/RV plus Box 12/13. Portal sheets format amounts with thousands separators; unreasonable hour counts report the 0–1000 cap.
 - npm package contents: the published tarball now includes `SECURITY.md` alongside `README.md`, `LICENSE`, and `CHANGELOG.md`, and explicitly excludes source maps (`*.map`) and `*.tsbuildinfo` build metadata.
 - CLI payroll workflow: `spay employee add`, `spay employee list`, and `spay run` add W-2 employees and calculate/record a pay period without the Web UI, using the same `<dir>/payroll/payroll-store.json` store, period locks, and pay-run engine. Inputs are validated fail-closed (unknown/duplicate flags, bad ids, last-4, enums, states, cents, hours, and calendar dates) with `CODE: message` errors and exit 2. `spay run` supports `--employee`, `--hours`, `--overtime`, `--supplemental-cents`, `--period-key`, and `--dry-run`, and rolls each paid employee's YTD forward in the same atomic write. `employee list` omits direct-deposit bank details.
 - `spay --help` now lists `spay support-info` with the `spay` prefix.

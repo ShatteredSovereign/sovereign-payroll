@@ -64,6 +64,16 @@ export function formatCents(cents: number): string {
   return `${sign}${dollars}.${rem}`;
 }
 
+/** Formats integer cents with thousands separators (e.g. 200000 -> "2,000.00"). */
+export function formatCentsGrouped(cents: number): string {
+  const raw = formatCents(cents);
+  const sign = raw.startsWith('-') ? '-' : '';
+  const unsigned = sign === '-' ? raw.slice(1) : raw;
+  const [dollars, frac] = unsigned.split('.');
+  const grouped = (dollars ?? '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${sign}${grouped}.${frac ?? '00'}`;
+}
+
 /** Computes capped taxable portion of current wages given YTD wages and cap. */
 export function computeCappedWages(
   ytdBeforeCents: number,

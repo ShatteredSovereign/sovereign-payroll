@@ -1,8 +1,9 @@
 /**
  * Federal Form 941 (quarterly), Form 940 (annual FUTA), W-2/W-3, and 1099-NEC workpapers.
  */
-import { sumCents } from '../core/money.ts';
+import { applyRatePpm, sumCents } from '../core/money.ts';
 import type { ContractorPaymentResult, PayRunResult, PayStub } from '../engine/types.ts';
+import { listFutaCreditReductionStates } from '../tax-tables/federal-limits.ts';
 import type { TaxYear } from '../tax-tables/types.ts';
 
 /** Quarterly IRS Form 941 employer federal tax return workpaper. */
@@ -21,6 +22,14 @@ export interface Form941Workpaper {
   readonly line6TotalTaxesCents: number;
 }
 
+/** Form 940 Schedule A credit-reduction row. */
+export interface Form940ScheduleARow {
+  readonly stateCode: string;
+  readonly futaTaxableWagesCents: number;
+  readonly reductionRatePpm: number;
+  readonly creditReductionCents: number;
+}
+
 /** Annual IRS Form 940 FUTA tax return workpaper. */
 export interface Form940Workpaper {
   readonly form: '940';
@@ -28,6 +37,8 @@ export interface Form940Workpaper {
   readonly part2Line3TotalPaymentsCents: number;
   readonly part2Line7TotalTaxableFutaWagesCents: number;
   readonly part2Line8FutaTaxBeforeAdjustmentsCents: number;
+  readonly scheduleA: readonly Form940ScheduleARow[];
+  readonly scheduleATotalCreditReductionCents: number;
 }
 
 /** Annual W-2 box summary for a single W-2 employee. */
@@ -43,6 +54,9 @@ export interface W2SummaryBox {
   readonly box6MedicareTaxCents: number;
   readonly box16StateWagesCents: number;
   readonly box17StateTaxCents: number;
+  readonly box12CodeDCents: number;
+  readonly box12CodeWCents: number;
+  readonly box12CodeDdCents: number;
 }
 
 /** Annual Form W-3 transmittal summary aggregating all employee W-2s. */
@@ -111,15 +125,30 @@ export function buildForm941Workpaper(
   };
 }
 
+function scheduleARows(taxYear: TaxYear, stubs: readonly PayStub[]): readonly Form940ScheduleARow[] {
+  return listFutaCreditReductionStates(taxYear).map((row) => {
+    const wages = sumCents(stubs.filter((s) => s.stateCode === row.code).map((s) => s.taxes.futaTaxableWagesCents));
+    return {
+      stateCode: row.code,
+      futaTaxableWagesCents: wages,
+      reductionRatePpm: row.reductionRatePpm,
+      creditReductionCents: applyRatePpm(wages, row.reductionRatePpm),
+    };
+  });
+}
+
 /** Builds an annual Form 940 FUTA workpaper from all pay runs in a tax year. */
 export function buildForm940Workpaper(taxYear: TaxYear, runs: readonly PayRunResult[]): Form940Workpaper {
   const stubs = runs.flatMap((r) => r.stubs);
+  const scheduleA = scheduleARows(taxYear, stubs);
   return {
     form: '940',
     taxYear,
     part2Line3TotalPaymentsCents: sumCents(stubs.map((s) => s.grossPayCents)),
     part2Line7TotalTaxableFutaWagesCents: sumCents(stubs.map((s) => s.taxes.futaTaxableWagesCents)),
     part2Line8FutaTaxBeforeAdjustmentsCents: sumCents(stubs.map((s) => s.taxes.employerFutaCents)),
+    scheduleA,
+    scheduleATotalCreditReductionCents: sumCents(scheduleA.map((r) => r.creditReductionCents)),
   };
 }
 
@@ -136,6 +165,9 @@ function emptyW2Box(stub: PayStub): W2SummaryBox {
     box6MedicareTaxCents: 0,
     box16StateWagesCents: 0,
     box17StateTaxCents: 0,
+    box12CodeDCents: 0,
+    box12CodeWCents: 0,
+    box12CodeDdCents: 0,
   };
 }
 
@@ -152,6 +184,9 @@ function mergeStubIntoW2(prev: W2SummaryBox, stub: PayStub): W2SummaryBox {
     box6MedicareTaxCents: prev.box6MedicareTaxCents + medTax,
     box16StateWagesCents: prev.box16StateWagesCents + fitWages,
     box17StateTaxCents: prev.box17StateTaxCents + stub.taxes.stateIncomeTaxCents,
+    box12CodeDCents: prev.box12CodeDCents + stub.preTax401kCents,
+    box12CodeWCents: prev.box12CodeWCents + stub.preTaxHsaCents,
+    box12CodeDdCents: prev.box12CodeDdCents,
   };
 }
 

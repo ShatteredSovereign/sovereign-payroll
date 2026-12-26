@@ -21,3 +21,7 @@ export {
   getStateTaxRule,
   listSupportedStates,
 } from './states.ts';
+export { getBenefitLimits, listFutaCreditReductionStates } from './federal-limits.ts';
+export { computePeriodFederalWithholdingCents, resolveW4Election } from './w4-withholding.ts';
+export { computePeriodSdiPfmlCents, listActiveSdiPfmlPrograms, listSdiPfmlPrograms } from './states-sdi.ts';
+export { PENDING_PROGRESSIVE_2026, PRIORITY_PROGRESSIVE_2026 } from './states-progressive.ts';
