@@ -16,6 +16,8 @@ import {
 } from './panels.ts';
 import { renderOverlays, renderTopbar, TUTORIAL_STORAGE_KEY } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
+import { injectSupportInfoPanel } from './support-info-panel.ts';
+import { getSupportInfo } from '../support/support-info.ts';
 
 function kpi(label: string, value: string, sub: string, accent = false): string {
   const cls = accent ? 'card kpi-gold' : 'card';
@@ -39,7 +41,7 @@ function renderOverview(snap: PayrollStoreSnapshot): string {
 /** Renders the standalone Sovereign Payroll dashboard HTML page. */
 export function renderPayrollDashboardHtml(snap: PayrollStoreSnapshot): string {
   const badge = snap.companyName + ' · Tax Year ' + String(snap.taxYear) + ' · ' + PAYROLL_MODULE_MANIFEST.moduleContractTag;
-  return [
+  const html = [
     '<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"/>',
     '<meta name="viewport" content="width=device-width,initial-scale=1"/>',
     '<title>Sovereign Payroll — ' + escapeHtml(snap.companyName) + '</title>',
@@ -58,4 +60,5 @@ export function renderPayrollDashboardHtml(snap: PayrollStoreSnapshot): string {
     '<script>' + PAYROLL_INTERACTIONS_SCRIPT + '</script>',
     '</body></html>',
   ].join('');
+  return injectSupportInfoPanel(html, getSupportInfo({ taxPackVersion: '2026.1' }));
 }

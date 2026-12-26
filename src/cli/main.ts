@@ -9,8 +9,10 @@ import { startPayrollUiServer } from '../ui/server.ts';
 import { checkForUpdate, type RegistryFetcher } from './check-update.ts';
 import { ISSUES_URL, showStarLinks, STAR_LINKS_HELP, type TerminalFacts } from './star-links.ts';
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from './update-notice.ts';
+import { renderSupportInfoCommand, SUPPORT_INFO_HELP } from './support-info-cli.ts';
 
 export const CLI_VERSION = '0.1.0';
+
 
 /** Injected I/O streams and terminal facts for deterministic CLI execution. */
 export interface CliIo {
@@ -41,6 +43,7 @@ function formatHelp(facts: TerminalFacts): string {
     '  spay manifest [--json]',
     '  spay ui --dir <path> [--port <num>]',
     '  spay check-update [--json]',
+    SUPPORT_INFO_HELP,
     '  spay feedback',
   ].join('\n');
   return showStarLinks(facts) ? base + STAR_LINKS_HELP : base;
@@ -121,6 +124,8 @@ const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, CommandHan
   ['manifest', (_a, io) => { io.stdout(JSON.stringify(PAYROLL_MODULE_MANIFEST, null, 2)); return 0; }],
   ['feedback', (_a, io) => { io.stdout(`Report bugs or request features at: ${ISSUES_URL}`); return 0; }],
   ['check-update', handleCheckUpdate],
+  ['support-info', (argv, io) => { io.stdout(`${renderSupportInfoCommand(argv.slice(1), { taxPackVersion: '2026.1' })}\n`); return 0; }],
+  ['--support-info', (argv, io) => { io.stdout(`${renderSupportInfoCommand(argv.slice(1), { taxPackVersion: '2026.1' })}\n`); return 0; }],
   ['init', handleInit],
   ['status', handleStatus],
   ['packets', handlePackets],
