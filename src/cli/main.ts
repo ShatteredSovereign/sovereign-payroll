@@ -9,6 +9,7 @@ import { startPayrollUiServer } from '../ui/server.ts';
 import { checkForUpdate, type RegistryFetcher } from './check-update.ts';
 import { ISSUES_URL, showStarLinks, STAR_LINKS_HELP, type TerminalFacts } from './star-links.ts';
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from './update-notice.ts';
+import { handleEmployeeCli, handleRunCli } from './employee-commands.ts';
 import { BILLING_HELP, renderBillingCommand, renderSupportInfoCommand, SUPPORT_INFO_HELP } from './support-info-cli.ts';
 
 export const CLI_VERSION = '0.1.0';
@@ -38,6 +39,9 @@ function formatHelp(facts: TerminalFacts): string {
     '',
     'Commands:',
     '  spay init --dir <path> [--company <name>] [--year 2024|2025|2026]',
+    '  spay employee add --dir <path> --id <id> --name <name> --ssn-last4 <dddd> --pay-type salary|hourly --rate-cents <cents> --frequency weekly|biweekly|semimonthly|monthly --filing-status single|married|head_of_household --state <XX>',
+    '  spay employee list --dir <path> [--json]',
+    '  spay run --dir <path> --run-id <id> --pay-date <YYYY-MM-DD> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> [--employee <id>] [--hours <id>=<h>] [--overtime <id>=<h>] [--supplemental-cents <id>=<cents>] [--period-key <key>] [--dry-run]',
     '  spay status --dir <path> [--json]',
     '  spay packets --dir <path> [--quarter 1|2|3|4] [--json]',
     '  spay manifest [--json]',
@@ -133,6 +137,8 @@ const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, CommandHan
   ['status', handleStatus],
   ['packets', handlePackets],
   ['ui', handleUi],
+  ['employee', (argv, io) => handleEmployeeCli(argv.slice(1), io)],
+  ['run', (argv, io) => handleRunCli(argv.slice(1), io)],
 ]);
 
 /** Executes a CLI invocation and returns the process exit code. */

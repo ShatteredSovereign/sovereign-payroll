@@ -15,7 +15,7 @@ import {
 
 export const SUPPORT_INFO_COMMAND = 'support-info';
 export const SUPPORT_INFO_HELP =
-  '  support-info [--json] [--license-file <path> --public-key-file <path>]   Print zero-PII Support Info for support email';
+  '  spay support-info [--json] [--license-file <path> --public-key-file <path>]   Print zero-PII Support Info for support email';
 
 /** App-specific inputs for the support-info command. */
 export interface SupportInfoCliOptions {
