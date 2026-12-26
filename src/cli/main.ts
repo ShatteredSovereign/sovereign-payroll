@@ -9,8 +9,7 @@ import { startPayrollUiServer } from '../ui/server.ts';
 import { checkForUpdate, type RegistryFetcher } from './check-update.ts';
 import { ISSUES_URL, showStarLinks, STAR_LINKS_HELP, type TerminalFacts } from './star-links.ts';
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from './update-notice.ts';
-import { renderSupportInfoCommand, SUPPORT_INFO_HELP } from './support-info-cli.ts';
-import { BILLING_HELP, renderBillingCommand } from './billing-cli.ts';
+import { BILLING_HELP, renderBillingCommand, renderSupportInfoCommand, SUPPORT_INFO_HELP } from './support-info-cli.ts';
 
 export const CLI_VERSION = '0.1.0';
 

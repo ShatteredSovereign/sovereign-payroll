@@ -16,8 +16,7 @@ import {
 } from './panels.ts';
 import { renderOverlays, renderTopbar, TUTORIAL_STORAGE_KEY } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
-import { injectSupportInfoPanel } from './support-info-panel.ts';
-import { injectBillingPanel } from './billing-panel.ts';
+import { injectBillingPanel, injectSupportInfoPanel } from './support-info-panel.ts';
 import { getSupportInfo } from '../support/support-info.ts';
 
 function kpi(label: string, value: string, sub: string, accent = false): string {
