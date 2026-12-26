@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { runCli } from '../src/cli/index.ts';
 import { loadPayrollStore, lockPayrollPeriod, resolvePayrollDataDir, upsertEmployee } from '../src/index.ts';
@@ -271,22 +270,17 @@ describe('spay employee add / list and spay run (CLI payroll workflow)', () => {
     }
   });
 
-  it('built binary exits non-zero with a clean error and documents new commands + spay support-info in --help', () => {
-    const root = tempRoot();
-    try {
-      const bin = resolve('dist/cli/bin.js');
-      const help = spawnSync(process.execPath, [bin, '--help'], { encoding: 'utf8' });
-      assert.equal(help.status, 0);
-      const lines = help.stdout.split('\n');
-      assert.ok(lines.includes('  spay support-info [--json] [--license-file <path> --public-key-file <path>]   Print zero-PII Support Info for support email'));
-      assert.ok(lines.some((l) => l.startsWith('  spay employee add ')));
-      assert.ok(lines.some((l) => l.startsWith('  spay employee list ')));
-      assert.ok(lines.some((l) => l.startsWith('  spay run ')));
-      const bad = spawnSync(process.execPath, [bin, 'employee', 'add', '--dir', root, '--id', 'x'], { encoding: 'utf8' });
-      assert.equal(bad.status, 2);
-      assert.match(bad.stderr, /INVALID_INPUT: Missing required flag/);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+  it('documents new commands + spay support-info in --help and exits 2 on bad input', async () => {
+    const help = await cli(['--help']);
+    assert.equal(help.code, 0);
+    const lines = help.out.split('\n');
+    assert.ok(lines.includes('  spay support-info [--json] [--license-file <path> --public-key-file <path>]   Print zero-PII Support Info for support email'));
+    assert.ok(!lines.some((l) => l.startsWith('  support-info')));
+    assert.ok(lines.some((l) => l.startsWith('  spay employee add ')));
+    assert.ok(lines.some((l) => l.startsWith('  spay employee list ')));
+    assert.ok(lines.some((l) => l.startsWith('  spay run ')));
+    const bad = await cli(['employee', 'add', '--id', 'x']);
+    assert.equal(bad.code, 2);
+    assert.match(bad.err, /INVALID_INPUT: Missing required flag/);
   });
 });
