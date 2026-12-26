@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- npm package contents: the published tarball now includes `SECURITY.md` alongside `README.md`, `LICENSE`, and `CHANGELOG.md`, and explicitly excludes source maps (`*.map`) and `*.tsbuildinfo` build metadata.
 - CLI payroll workflow: `spay employee add`, `spay employee list`, and `spay run` add W-2 employees and calculate/record a pay period without the Web UI, using the same `<dir>/payroll/payroll-store.json` store, period locks, and pay-run engine. Inputs are validated fail-closed (unknown/duplicate flags, bad ids, last-4, enums, states, cents, hours, and calendar dates) with `CODE: message` errors and exit 2. `spay run` supports `--employee`, `--hours`, `--overtime`, `--supplemental-cents`, `--period-key`, and `--dry-run`, and rolls each paid employee's YTD forward in the same atomic write. `employee list` omits direct-deposit bank details.
 - `spay --help` now lists `spay support-info` with the `spay` prefix.
 - Zero-PII Support Info: `support-info [--json] [--license-file <path> --public-key-file <path>]` prints app, exact package version, short build SHA, tax/rules pack version, entitlement tier, license type, entitled-through date, and OS/arch/Node only. The local Web UI gains a collapsed **Support Info** panel with **Copy Support Info** and an `mailto:support@infinitesystems.org` link carrying only that header. No telemetry, no network calls.
