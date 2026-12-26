@@ -4,6 +4,7 @@
 
 ## Entry Points
 - Library: src/index.ts
+- Client files: src/client/index.ts (YoY rollover, additive migration, masked client-binder archive)
 - Contract: src/contract/index.ts (sovereign.module.v1 / sovereign.payroll.v1)
 - CLI: src/cli/bin.ts (spay)
 - Local UI: src/ui/server.ts (127.0.0.1)

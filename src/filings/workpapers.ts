@@ -11,6 +11,8 @@ export interface Form941Workpaper {
   readonly form: '941';
   readonly taxYear: TaxYear;
   readonly quarter: 1 | 2 | 3 | 4;
+  readonly clientId?: string;
+  readonly engagementId?: string;
   readonly line1EmployeeCount: number;
   readonly line2WagesTipsCents: number;
   readonly line3FederalIncomeTaxWithheldCents: number;
@@ -34,6 +36,8 @@ export interface Form940ScheduleARow {
 export interface Form940Workpaper {
   readonly form: '940';
   readonly taxYear: TaxYear;
+  readonly clientId?: string;
+  readonly engagementId?: string;
   readonly part2Line3TotalPaymentsCents: number;
   readonly part2Line7TotalTaxableFutaWagesCents: number;
   readonly part2Line8FutaTaxBeforeAdjustmentsCents: number;
@@ -63,6 +67,8 @@ export interface W2SummaryBox {
 export interface W3SummaryWorkpaper {
   readonly form: 'W-2/W-3';
   readonly taxYear: TaxYear;
+  readonly clientId?: string;
+  readonly engagementId?: string;
   readonly employeeCount: number;
   readonly w2s: readonly W2SummaryBox[];
   readonly w3Box1TotalWagesCents: number;

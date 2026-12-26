@@ -17,6 +17,15 @@ export interface EmployeeYtd {
   readonly hsaCents?: number;
   readonly healthFsaCents?: number;
   readonly dependentCareFsaCents?: number;
+  readonly federalIncomeTaxCents?: number;
+  readonly stateIncomeTaxCents?: number;
+  readonly employeeSsCents?: number;
+  readonly employeeMedicareCents?: number;
+  readonly additionalMedicareCents?: number;
+  readonly employeeSdiPfmlCents?: number;
+  readonly preTaxDeductionCents?: number;
+  readonly postTaxDeductionCents?: number;
+  readonly garnishmentCents?: number;
 }
 
 /** Local payroll-tax election (rates supplied by the employer; CPA REVIEW ITEM). */
@@ -32,6 +41,10 @@ export interface EmployeeRecord {
   readonly id: string;
   readonly fullName: string;
   readonly ssnLast4: string;
+  /** Optional full SSN; archives mask this by default and never emit it raw. */
+  readonly ssn?: string;
+  /** When true, YoY rollover excludes this employee from the next tax year. */
+  readonly terminated?: boolean;
   readonly payType: PayType;
   /** Annual salary in cents (when salary) or hourly rate in cents (when hourly). */
   readonly rateCents: number;
@@ -163,6 +176,8 @@ export interface PayRunResult {
   readonly idempotencyKey: string;
   readonly runId: string;
   readonly taxYear: TaxYear;
+  readonly clientId?: string;
+  readonly engagementId?: string;
   readonly payDate: string;
   readonly periodStart: string;
   readonly periodEnd: string;
@@ -175,6 +190,9 @@ export interface ContractorRecord {
   readonly id: string;
   readonly fullName: string;
   readonly tinLast4: string;
+  /** Optional full TIN; archives mask this by default and never emit it raw. */
+  readonly tin?: string;
+  readonly terminated?: boolean;
   readonly stateCode: StateCode;
   readonly routingNumber?: string;
   readonly accountNumber?: string;
@@ -194,6 +212,8 @@ export interface ContractorPaymentResult {
   readonly idempotencyKey: string;
   readonly batchId: string;
   readonly taxYear: TaxYear;
+  readonly clientId?: string;
+  readonly engagementId?: string;
   readonly payDate: string;
   readonly items: readonly {
     readonly contractorId: string;
