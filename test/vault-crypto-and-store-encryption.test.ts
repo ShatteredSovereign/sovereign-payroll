@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { chmodSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -9,7 +9,6 @@ import {
   encryptVaultPayload,
   isVaultEnvelope,
   loadPayrollStore,
-  LOCAL_VAULT_KEY_FILENAME,
   maskSensitiveDigits,
   migratePayrollStoreToEncrypted,
   PAYROLL_STORE_AAD,
@@ -164,7 +163,9 @@ describe('vault-crypto AES-256-GCM authenticated encryption and payroll store at
       });
 
       const storeFile = join(payrollDir, 'payroll-store.json');
-      const keyFile = join(payrollDir, LOCAL_VAULT_KEY_FILENAME);
+      const keyDir = process.env['SOVEREIGN_KEY_DIR'] ?? join(process.env['XDG_CONFIG_HOME'] ?? join(process.env['HOME'] ?? '', '.config'), 'sovereign-suite', 'keys');
+      const digest = createHash('sha256').update('sovereign-payroll\0' + realpathSync(payrollDir), 'utf8').digest('hex');
+      const keyFile = join(keyDir, 'sovereign-payroll-' + digest.slice(0, 16) + '.key');
       const rawDisk = readFileSync(storeFile, 'utf8');
 
       assert.ok(!rawDisk.includes(routing), 'raw routing number must not appear on disk');
@@ -248,7 +249,7 @@ describe('vault-crypto AES-256-GCM authenticated encryption and payroll store at
       );
 
       // Corrupted keyfile fails closed with VAULT_KEY_INVALID
-      const badKeyPath = join(payrollDir, 'bad.key');
+      const badKeyPath = join(root, 'bad.key');
       writeFileSync(badKeyPath, 'not-hex-at-all\n', { mode: 0o600 });
       assert.throws(
         () => resolveVaultKey(payrollDir, { keyFilePath: badKeyPath }, 'read'),
@@ -257,7 +258,7 @@ describe('vault-crypto AES-256-GCM authenticated encryption and payroll store at
 
       // World-readable keyfile fails closed on POSIX
       if (process.platform !== 'win32') {
-        const looseKeyPath = join(payrollDir, 'loose.key');
+        const looseKeyPath = join(root, 'loose.key');
         writeFileSync(looseKeyPath, randomBytes(32).toString('hex') + '\n', { mode: 0o600 });
         chmodSync(looseKeyPath, 0o644);
         assert.throws(
@@ -266,7 +267,7 @@ describe('vault-crypto AES-256-GCM authenticated encryption and payroll store at
         );
 
         // Symlinked keyfile fails closed with SYMLINK_REJECTED
-        const linkKeyPath = join(payrollDir, 'link.key');
+        const linkKeyPath = join(root, 'link.key');
         symlinkSync(badKeyPath, linkKeyPath);
         assert.throws(
           () => resolveVaultKey(payrollDir, { keyFilePath: linkKeyPath }, 'read'),

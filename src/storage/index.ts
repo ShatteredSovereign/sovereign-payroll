@@ -12,13 +12,17 @@ export {
   decryptVaultPayload,
   encryptVaultPayload,
   isVaultEnvelope,
-  LOCAL_VAULT_KEY_FILENAME,
   maskSensitiveDigits,
-  resolveVaultKey,
   VAULT_ALG,
   VAULT_ENVELOPE_FORMAT,
   type VaultEnvelope,
   type VaultKdf,
   type VaultKeyMaterial,
-  type VaultKeyOptions,
 } from './vault-crypto.ts';
+export {
+  LEGACY_COLOCATED_KEY_FILENAME,
+  LOCAL_VAULT_KEY_FILENAME,
+  resolveVaultKey,
+  VAULT_KEY_REPO_PREFIX,
+  type VaultKeyOptions,
+} from './vault-key.ts';

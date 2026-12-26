@@ -17,6 +17,7 @@ export type PayrollErrorCode =
   | 'VAULT_KEY_INVALID'
   | 'VAULT_KEY_PERMISSIONS'
   | 'VAULT_DECRYPT_FAILED'
+  | 'VAULT_KEY_LOCATION'
   | 'IO_ERROR';
 
 /** Typed fail-closed error carrying a machine-readable PayrollErrorCode. */
