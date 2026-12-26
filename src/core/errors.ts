@@ -13,6 +13,10 @@ export type PayrollErrorCode =
   | 'CONSERVATION_VIOLATION'
   | 'DUPLICATE_IDEMPOTENCY_KEY'
   | 'NOT_FOUND'
+  | 'VAULT_KEY_REQUIRED'
+  | 'VAULT_KEY_INVALID'
+  | 'VAULT_KEY_PERMISSIONS'
+  | 'VAULT_DECRYPT_FAILED'
   | 'IO_ERROR';
 
 /** Typed fail-closed error carrying a machine-readable PayrollErrorCode. */

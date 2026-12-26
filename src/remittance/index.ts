@@ -1,24 +1,28 @@
-/** Remittance tracker, store, and double-entry GL reconciliation. */
-export {
-  type BankAchDebit,
-  type GlJournalLine,
-  type GlJournalPayload,
-  type PayrollStoreSnapshot,
-  type RemittanceKind,
-  type RemittanceRecord,
-} from './types.ts';
-export {
-  loadPayrollStore,
-  lockPayrollPeriod,
-  recordContractorBatch,
-  recordPayRun,
-  recordRemittance,
-  savePayrollStore,
-  upsertContractor,
-  upsertEmployee,
-} from './store.ts';
+/** Remittance tracker, encrypted file-backed payroll store, and GL reconciliation helpers. */
 export {
   buildPayRunAccrualJournal,
   buildRemittanceClearingJournal,
   reconcileRemittanceWithBankAch,
 } from './gl-reconcile.ts';
+export {
+  loadPayrollStore,
+  lockPayrollPeriod,
+  migratePayrollStoreToEncrypted,
+  PAYROLL_STORE_AAD,
+  recordContractorBatch,
+  recordPayRun,
+  recordRemittance,
+  redactPayrollSnapshot,
+  savePayrollStore,
+  upsertContractor,
+  upsertEmployee,
+  type PayrollStoreOptions,
+} from './store.ts';
+export type {
+  BankAchDebit,
+  GlJournalLine,
+  GlJournalPayload,
+  PayrollStoreSnapshot,
+  RemittanceKind,
+  RemittanceRecord,
+} from './types.ts';
