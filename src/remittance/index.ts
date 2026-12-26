@@ -22,6 +22,7 @@ export type {
   BankAchDebit,
   GlJournalLine,
   GlJournalPayload,
+  PayrollFilingRecord,
   PayrollStoreSnapshot,
   RemittanceKind,
   RemittanceRecord,

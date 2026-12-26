@@ -53,15 +53,30 @@ export interface GlJournalPayload {
   readonly totalCreditsCents: number;
 }
 
+/** Quarterly 941 / annual 940 / W-2 filing record bound to an optional client file. */
+export interface PayrollFilingRecord {
+  readonly id: string;
+  readonly kind: '941' | '940' | 'W-2';
+  readonly taxYear: number;
+  readonly quarter?: 1 | 2 | 3 | 4;
+  readonly clientId?: string;
+  readonly engagementId?: string;
+  readonly finalized?: boolean;
+}
+
 /** Persisted non-destructive payroll store snapshot under <dataDir>/payroll/. */
 export interface PayrollStoreSnapshot {
   readonly schemaVersion: '1.0.0';
   readonly taxYear: TaxYear;
   readonly companyName: string;
+  readonly clientId?: string;
+  readonly engagementId?: string;
+  readonly ein?: string;
   readonly employees: readonly EmployeeRecord[];
   readonly contractors: readonly ContractorRecord[];
   readonly payRuns: readonly PayRunResult[];
   readonly contractorBatches: readonly ContractorPaymentResult[];
   readonly remittances: readonly RemittanceRecord[];
   readonly lockedPeriods: readonly string[];
+  readonly filings?: readonly PayrollFilingRecord[];
 }
