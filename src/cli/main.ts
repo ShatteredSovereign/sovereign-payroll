@@ -10,6 +10,7 @@ import { checkForUpdate, type RegistryFetcher } from './check-update.ts';
 import { ISSUES_URL, showStarLinks, STAR_LINKS_HELP, type TerminalFacts } from './star-links.ts';
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from './update-notice.ts';
 import { renderSupportInfoCommand, SUPPORT_INFO_HELP } from './support-info-cli.ts';
+import { BILLING_HELP, renderBillingCommand } from './billing-cli.ts';
 
 export const CLI_VERSION = '0.1.0';
 
@@ -44,6 +45,7 @@ function formatHelp(facts: TerminalFacts): string {
     '  spay ui --dir <path> [--port <num>]',
     '  spay check-update [--json]',
     SUPPORT_INFO_HELP,
+    BILLING_HELP,
     '  spay feedback',
   ].join('\n');
   return showStarLinks(facts) ? base + STAR_LINKS_HELP : base;
@@ -126,6 +128,8 @@ const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, CommandHan
   ['check-update', handleCheckUpdate],
   ['support-info', (argv, io) => { io.stdout(`${renderSupportInfoCommand(argv.slice(1), { taxPackVersion: '2026.1' })}\n`); return 0; }],
   ['--support-info', (argv, io) => { io.stdout(`${renderSupportInfoCommand(argv.slice(1), { taxPackVersion: '2026.1' })}\n`); return 0; }],
+  ['billing', (argv, io) => { io.stdout(`${renderBillingCommand(argv.slice(1), { appSlug: 'payroll', taxPackVersion: '2026.1' })}\n`); return 0; }],
+  ['--billing', (argv, io) => { io.stdout(`${renderBillingCommand(argv.slice(1), { appSlug: 'payroll', taxPackVersion: '2026.1' })}\n`); return 0; }],
   ['init', handleInit],
   ['status', handleStatus],
   ['packets', handlePackets],
