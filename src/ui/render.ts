@@ -16,7 +16,7 @@ import {
 } from './panels.ts';
 import { renderOverlays, renderTopbar, TUTORIAL_STORAGE_KEY } from './shell-chrome.ts';
 import { renderStylesheet } from './styles.ts';
-import { injectSupportInfoPanel } from './support-info-panel.ts';
+import { injectBillingPanel, injectSupportInfoPanel } from './support-info-panel.ts';
 import { getSupportInfo } from '../support/support-info.ts';
 
 function kpi(label: string, value: string, sub: string, accent = false): string {
@@ -60,5 +60,5 @@ export function renderPayrollDashboardHtml(snap: PayrollStoreSnapshot): string {
     '<script>' + PAYROLL_INTERACTIONS_SCRIPT + '</script>',
     '</body></html>',
   ].join('');
-  return injectSupportInfoPanel(html, getSupportInfo({ taxPackVersion: '2026.1' }));
+  return injectBillingPanel(injectSupportInfoPanel(html, getSupportInfo({ taxPackVersion: '2026.1' })), 'payroll');
 }
