@@ -6,7 +6,7 @@
 
 Zero-dependency, local-first US payroll engine, portal-ready filing packet generator, and remittance GL reconciler in TypeScript for Node.js, Grok Build, and the Sovereign Accounting suite.
 
-Works **100% standalone** (own CLI `spay`, own local Web UI on `127.0.0.1`, own user-chosen data directory, zero runtime dependency on `sovereign-accounting`) **and** bolts seamlessly into `sovereign-accounting` via the `sovereign.module.v1` / `sovereign.payroll.v1` contract.
+Works **100% standalone** (own CLI `spay`, own local Web UI on `127.0.0.1`, own user-chosen data directory, zero runtime dependency on `sovereign-accounting`) **and** bolts into `sovereign-accounting` via the `sovereign.module.v1` / `sovereign.payroll.v1` contract.
 
 ## Zero Money-Transmitter Architecture
 
@@ -30,7 +30,7 @@ Works **100% standalone** (own CLI `spay`, own local Web UI on `127.0.0.1`, own 
   - Matches remittances against bank ACH debits, emits balanced `sovereign.gl-journal.v1` journal payloads, and locks reconciled periods.
 - **Bolt-In Contract (`sovereign.module.v1`)**:
   - `contract: 'sovereign.module.v1'`, `moduleContractTag: 'sovereign.payroll.v1'`, `id: 'local-payroll'`.
-  - Non-destructive storage under `<activeBooksPath>/payroll/` — toggling the module OFF never deletes data.
+  - Non-destructive storage under `<activeBooksPath>/payroll/`. Toggling the module OFF never deletes data.
 
 ## Quick Start (Standalone CLI)
 
@@ -68,4 +68,4 @@ The local Web UI uses the Sovereign Flagship Design System: Dark Obsidian by def
 
 ## License
 
-MIT — Copyright (c) 2026 Infinite Systems LLC (Tyler Tolbert).
+MIT. Copyright (c) 2026 Infinite Systems LLC (Tyler Tolbert).
