@@ -8,6 +8,16 @@ Zero-dependency, local-first US payroll engine, portal-ready filing packet gener
 
 Works **100% standalone** (own CLI `spay`, own local Web UI on `127.0.0.1`, own user-chosen data directory, zero runtime dependency on `sovereign-accounting`) **and** bolts into `sovereign-accounting` via the `sovereign.module.v1` / `sovereign.payroll.v1` contract.
 
+## Part of Infinite Systems
+
+This repository is the MIT source for Sovereign Payroll, a desktop-first payroll module from Infinite Systems. The desktop product uses **BYOK AI**: you bring your own API key.
+
+- [Desktop product page](https://infinitesystems.org/products/payroll)
+- [Live interactive browser sandbox](https://infinitesystems.org/demo/payroll) (no signup required)
+- [Full CPA workflow sandbox](https://infinitesystems.org/demo/cpa-workflow)
+- [Scale x Module pricing](https://infinitesystems.org/pricing)
+- [Companion open-source packages](https://infinitesystems.org/open-source)
+
 ## Zero Money-Transmitter Architecture
 
 `sovereign-payroll` never holds, debits, or transmits client payroll funds or tax deposits. Employers remit directly on official government portals (EFTPS, Louisiana LaTAP, LWC HiRE, state DOR/workforce portals) and upload NACHA ACH files directly to their own bank, then drop confirmation numbers and receipt PDFs back into the Remittance Tracker to clear Payroll Tax Liability accounts against Cash.
