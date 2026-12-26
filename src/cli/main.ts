@@ -9,9 +9,7 @@ import { startPayrollUiServer } from '../ui/server.ts';
 import { checkForUpdate, type RegistryFetcher } from './check-update.ts';
 import { ISSUES_URL, showStarLinks, STAR_LINKS_HELP, type TerminalFacts } from './star-links.ts';
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from './update-notice.ts';
-import { PayrollError } from '../core/errors.ts';
-import { runEmployeeCommand } from './employee-commands.ts';
-import { runPayPeriodCommand } from './run-command.ts';
+import { handleEmployeeCli, handleRunCli } from './payroll-cli-commands.ts';
 import { BILLING_HELP, renderBillingCommand, renderSupportInfoCommand, SUPPORT_INFO_HELP } from './support-info-cli.ts';
 
 export const CLI_VERSION = '0.1.0';
@@ -139,25 +137,9 @@ const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, CommandHan
   ['status', handleStatus],
   ['packets', handlePackets],
   ['ui', handleUi],
-  ['employee', (argv, io) => runGuarded(() => runEmployeeCommand(argv.slice(1), io), io)],
-  ['run', (argv, io) => runGuarded(() => runPayPeriodCommand(argv.slice(1), io), io)],
+  ['employee', (argv, io) => handleEmployeeCli(argv.slice(1), io)],
+  ['run', (argv, io) => handleRunCli(argv.slice(1), io)],
 ]);
-
-const EXIT_USAGE = 2;
-
-/** Runs a fail-closed command, printing `CODE: message` (no stack trace) and exiting 2 on error. */
-function runGuarded(action: () => number, io: CliIo): number {
-  try {
-    return action();
-  } catch (err) {
-    if (err instanceof PayrollError) {
-      io.stderr(`${err.code}: ${err.message}`);
-      return EXIT_USAGE;
-    }
-    io.stderr(`IO_ERROR: ${err instanceof Error ? err.message : String(err)}`);
-    return EXIT_USAGE;
-  }
-}
 
 /** Executes a CLI invocation and returns the process exit code. */
 export async function runCli(argv: readonly string[], io: CliIo): Promise<number> {
