@@ -5,7 +5,12 @@ import { fail } from '../core/errors.ts';
 import { sha256Canonical } from './canonical.ts';
 import { asRecord } from './copy.ts';
 import { containsRawTin } from './mask.ts';
-import { containsDashedRawTin, isUnmaskedSensitive, sensitiveKind } from './sensitive.ts';
+import {
+  containsRawIdentifier,
+  isUnmaskedNumericSecret,
+  isUnmaskedSensitive,
+  sensitiveKind,
+} from './sensitive.ts';
 import type { ClientArchiveArtifactDigest, ClientPayrollArchiveVerification } from './types.ts';
 import { CLIENT_ARCHIVE_SCHEMA } from './types.ts';
 
@@ -14,17 +19,23 @@ function leakMessage(): never {
 }
 
 function assertMaskedString(value: string, key: string | undefined): void {
-  if (containsDashedRawTin(value)) leakMessage();
+  if (containsRawIdentifier(value)) leakMessage();
   if (key === undefined) return;
   if (sensitiveKind(key) !== undefined && containsRawTin(value) && !value.includes('*')) leakMessage();
   if (isUnmaskedSensitive(key, value)) leakMessage();
 }
 
-function walkArchiveSecrets(value: unknown, key: string | undefined): void {
+function walkLeafSecret(value: unknown, key: string | undefined): boolean {
   if (typeof value === 'string') {
     assertMaskedString(value, key);
-    return;
+    return true;
   }
+  if (typeof value === 'number' && isUnmaskedNumericSecret(key, value)) leakMessage();
+  return typeof value === 'number';
+}
+
+function walkArchiveSecrets(value: unknown, key: string | undefined): void {
+  if (walkLeafSecret(value, key)) return;
   if (Array.isArray(value)) {
     for (const item of value) walkArchiveSecrets(item, key);
     return;

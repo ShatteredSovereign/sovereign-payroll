@@ -15,11 +15,17 @@ function maskKnownKind(kind: SensitiveKind, value: string): string {
   return maskSensitiveDigits(value) ?? '****';
 }
 
+function maskEmbeddedIdentifiers(value: string): string {
+  const dashedSsn = value.replace(/\b\d{3}-\d{2}-\d{4}\b/g, (match) => maskSsn(match) ?? '***-**-****');
+  const dashedEin = dashedSsn.replace(/\b\d{2}-\d{7}\b/g, (match) => maskEin(match) ?? '**-******');
+  return dashedEin.replace(/\b\d{9}\b/g, (match) => maskSsn(match) ?? '***-**-****');
+}
+
 function maskUnknownLeaf(value: string): string {
   const raw = rawIdentifierKind(value);
   if (raw === 'ssn') return maskSsn(value) ?? value;
   if (raw === 'ein') return maskEin(value) ?? value;
-  return value;
+  return maskEmbeddedIdentifiers(value);
 }
 
 function maskLeaf(key: string | undefined, value: string): string {
@@ -27,6 +33,12 @@ function maskLeaf(key: string | undefined, value: string): string {
   const kind = sensitiveKind(key);
   if (kind === undefined) return maskUnknownLeaf(value);
   return maskKnownKind(kind, value);
+}
+
+function maskNumericLeaf(key: string | undefined, value: number): unknown {
+  if (!Number.isFinite(value)) return value;
+  if (key !== undefined && sensitiveKind(key) !== undefined) return maskLeaf(key, String(value));
+  return value;
 }
 
 function applyTinFallbacks(rec: Record<string, unknown>): void {
@@ -54,6 +66,7 @@ export function deepMaskValue(value: unknown, key: string | undefined, includeSe
   if (Array.isArray(value)) return value.map((item) => deepMaskValue(item, key, false));
   if (typeof value === 'object' && value !== null) return maskObject(value as Record<string, unknown>, false);
   if (typeof value === 'string') return maskLeaf(key, value);
+  if (typeof value === 'number') return maskNumericLeaf(key, value);
   return value;
 }
 

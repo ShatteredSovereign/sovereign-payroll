@@ -2,12 +2,17 @@
  * Builds masked client-binder artifacts and per-artifact SHA-256 digests.
  */
 import { sha256Canonical } from './canonical.ts';
+import { isolateClientPayrollFile } from './archive-isolate.ts';
 import { maskArchiveRecord, maskPayrollFile } from './archive-mask.ts';
 import { listClientPayrollFiles } from './ids.ts';
 import type { ClientArchiveArtifactDigest, ClientPayrollFile, ClientPayrollStore } from './types.ts';
 
 function digest(id: string, kind: string, payload: unknown): ClientArchiveArtifactDigest {
   return { id, kind, sha256: sha256Canonical(payload) };
+}
+
+function clientFiles(store: ClientPayrollStore, clientId: string): ClientPayrollFile[] {
+  return listClientPayrollFiles(store, clientId).map((file) => isolateClientPayrollFile(file, clientId));
 }
 
 function filingsOfKind(file: ClientPayrollFile, kind: '941' | '940' | 'W-2', includeSensitive: boolean): unknown[] {
@@ -20,7 +25,7 @@ export function collectMaskedFiles(
   clientId: string,
   includeSensitive = false,
 ): Record<string, unknown>[] {
-  return listClientPayrollFiles(store, clientId).map((file) => maskPayrollFile(file, includeSensitive));
+  return clientFiles(store, clientId).map((file) => maskPayrollFile(file, includeSensitive));
 }
 
 /** Collects masked pay runs across a client's years. */
@@ -29,7 +34,7 @@ export function collectMaskedPayRuns(
   clientId: string,
   includeSensitive = false,
 ): unknown[] {
-  return listClientPayrollFiles(store, clientId).flatMap((file) =>
+  return clientFiles(store, clientId).flatMap((file) =>
     file.payRuns.map((run) => maskArchiveRecord(run, includeSensitive)));
 }
 
@@ -43,7 +48,7 @@ export function collectMaskedFilings(
   annual940: unknown[];
   w2: unknown[];
 } {
-  const files = listClientPayrollFiles(store, clientId);
+  const files = clientFiles(store, clientId);
   return {
     quarterly941: files.flatMap((file) => filingsOfKind(file, '941', includeSensitive)),
     annual940: files.flatMap((file) => filingsOfKind(file, '940', includeSensitive)),
