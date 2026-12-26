@@ -13,16 +13,29 @@ export interface PayrollUiServerHandle {
   close(): Promise<void>;
 }
 
+const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'cache-control': 'no-store',
+} as const;
+
 function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   const body = JSON.stringify(payload);
-  res.writeHead(status, {
-    'content-type': 'application/json; charset=utf-8',
-    'cache-control': 'no-store',
-  });
+  res.writeHead(status, { ...SECURITY_HEADERS, 'content-type': 'application/json; charset=utf-8' });
   res.end(body);
 }
 
+function isReadMethod(method: string | undefined): boolean {
+  return method === 'GET' || method === 'HEAD';
+}
+
 function handleRequest(payrollDataDir: string, req: IncomingMessage, res: ServerResponse): void {
+  if (!isReadMethod(req.method)) {
+    const HTTP_METHOD_NOT_ALLOWED = 405;
+    sendJson(res, HTTP_METHOD_NOT_ALLOWED, { error: 'Method not allowed' });
+    return;
+  }
   const path = (req.url ?? '/').split('?')[0] ?? '/';
   if (path === '/api/health') {
     const HTTP_OK = 200;
@@ -42,7 +55,7 @@ function handleRequest(payrollDataDir: string, req: IncomingMessage, res: Server
   if (path === '/') {
     const html = renderPayrollDashboardHtml(loadPayrollStore(payrollDataDir));
     const HTTP_OK = 200;
-    res.writeHead(HTTP_OK, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    res.writeHead(HTTP_OK, { ...SECURITY_HEADERS, 'content-type': 'text/html; charset=utf-8' });
     res.end(html);
     return;
   }

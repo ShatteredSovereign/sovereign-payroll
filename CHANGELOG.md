@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Flagship Web UI: Dark Obsidian default with a persisted Crisp Paper-Light toggle, `tabular-nums`, the original 4-pointed Sovereign Crown SVG emblem, and Ctrl+K quick jump.
+- Interactive payroll run inspector, federal withholding / FICA / state-by-state (including Louisiana LaTAP) tax breakdown, and Form 941 quarter / Form 940 / W-2-W-3 summary previews.
+- Replayable interactive onboarding tutorial with a persistent Replay Tutorial button.
+- Local UI responses add `nosniff`, `DENY` framing, and `no-referrer` headers; non-GET/HEAD methods return 405. Still bound to 127.0.0.1 only, zero telemetry.
+
 ## 0.1.0 — 2026-12-25
 
 - Initial release of `sovereign-payroll` (`spay`).

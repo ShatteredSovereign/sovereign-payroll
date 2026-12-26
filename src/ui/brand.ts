@@ -1,6 +1,6 @@
 /**
- * Sovereign Payroll local UI branding: obsidian/deep-purple/gold/emerald palette
- * and the 4-pointed Sovereign Crown emblem.
+ * Sovereign Payroll local UI branding: Dark Obsidian + Crisp Paper-Light Flagship tokens
+ * and the original 4-pointed Sovereign Crown emblem.
  */
 
 export const SOVEREIGN_PALETTE = {
@@ -12,6 +12,42 @@ export const SOVEREIGN_PALETTE = {
   emerald: '#10B981',
   textPrimary: '#F4F4F8',
   textMuted: '#A1A1B5',
+} as const;
+
+/** Dark Obsidian theme tokens (shared Sovereign Flagship Design System). */
+export const SOVEREIGN_DARK_TOKENS = {
+  bgCanvas: '#0C0C10',
+  bgSurface: '#13131A',
+  bgSubtle: '#1B1626',
+  bgNav: '#09090D',
+  border: '#241B35',
+  borderStrong: '#3B2667',
+  inkPrimary: '#F3F1F8',
+  inkSecondary: '#CFC9DC',
+  inkMuted: '#948CA8',
+  accent: '#C9A24B',
+  gold: '#D4AF37',
+  emerald: '#2E9E6B',
+  emeraldSoft: '#102B20',
+  danger: '#E0525E',
+} as const;
+
+/** Crisp Paper-Light theme tokens (shared Sovereign Flagship Design System). */
+export const SOVEREIGN_LIGHT_TOKENS = {
+  bgCanvas: '#F6F5F1',
+  bgSurface: '#FFFFFF',
+  bgSubtle: '#EFECE4',
+  bgNav: '#FAF9F6',
+  border: '#DFD9CB',
+  borderStrong: '#B9AC8F',
+  inkPrimary: '#16141F',
+  inkSecondary: '#3C374C',
+  inkMuted: '#6D667F',
+  accent: '#8C6718',
+  gold: '#A37B20',
+  emerald: '#157A4B',
+  emeraldSoft: '#E3F5EC',
+  danger: '#C23442',
 } as const;
 
 /** Escapes HTML special characters to prevent XSS in local UI rendering. */
@@ -28,12 +64,12 @@ const DEFAULT_CROWN_SIZE = 28;
 const MIN_CROWN_SIZE = 16;
 const MAX_CROWN_SIZE = 128;
 
-/** Renders the 4-pointed Sovereign Crown inline SVG emblem. */
+/** Renders the original 4-pointed Sovereign Crown inline SVG emblem. */
 export function renderSovereignCrownSvg(size = DEFAULT_CROWN_SIZE): string {
   const clamped = Number.isFinite(size) ? Math.max(MIN_CROWN_SIZE, Math.min(MAX_CROWN_SIZE, Math.round(size))) : DEFAULT_CROWN_SIZE;
   const s = String(clamped);
   return [
-    `<svg class="sov-crown" width="${s}" height="${s}" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`,
+    `<svg class="sov-crown sov-emblem" width="${s}" height="${s}" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`,
     '<rect x="2" y="2" width="28" height="28" rx="6" fill="#13131A" stroke="#3B2667" stroke-width="1.5"/>',
     '<path d="M8.4 21.2L6.5 13.4L10.4 17.2L13.3 10.2L16 15.8L18.7 10.2L21.6 17.2L25.5 13.4L23.6 21.2H8.4Z" fill="#C9A24B"/>',
     '<circle cx="6.5" cy="12.4" r="1.1" fill="#D4AF37"/>',
