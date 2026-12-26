@@ -1,0 +1,19 @@
+{
+  "quality": {
+    "coreModules": [
+      "src/core/errors.ts",
+      "src/core/money.ts",
+      "src/tax-tables/",
+      "src/engine/",
+      "src/filings/"
+    ],
+    "cliFiles": [
+      "src/cli/bin.ts",
+      "src/cli/index.ts",
+      "src/cli/main.ts",
+      "src/cli/check-update.ts",
+      "src/cli/update-notice.ts",
+      "src/cli/star-links.ts"
+    ]
+  }
+}

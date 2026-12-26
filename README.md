@@ -1,0 +1,69 @@
+<p align="center">
+  <img src="media/icon.png" alt="Sovereign Crown Emblem" width="84" />
+</p>
+
+# sovereign-payroll
+
+Zero-dependency, local-first US payroll engine, portal-ready filing packet generator, and remittance GL reconciler in TypeScript for Node.js, Grok Build, and the Sovereign Accounting suite.
+
+Works **100% standalone** (own CLI `spay`, own local Web UI on `127.0.0.1`, own user-chosen data directory, zero runtime dependency on `sovereign-accounting`) **and** bolts seamlessly into `sovereign-accounting` via the `sovereign.module.v1` / `sovereign.payroll.v1` contract.
+
+## Zero Money-Transmitter Architecture
+
+`sovereign-payroll` never holds, debits, or transmits client payroll funds or tax deposits. Employers remit directly on official government portals (EFTPS, Louisiana LaTAP, LWC HiRE, state DOR/workforce portals) and upload NACHA ACH files directly to their own bank, then drop confirmation numbers and receipt PDFs back into the Remittance Tracker to clear Payroll Tax Liability accounts against Cash.
+
+## Core Capabilities
+
+- **Year-Indexed Federal + 50-State + DC Tax Engine (2024, 2025, 2026)**:
+  - W-2 employees (salaried, hourly, 1.5x overtime, supplemental wages, pre-tax 401(k)/HSA/Section 125, post-tax deductions, garnishments) and 1099-NEC contractors.
+  - Deterministic IRS Pub 15-T percentage-method federal withholding, Social Security wage base caps ($168,600 / $176,100 / $184,500), Medicare + Additional Medicare (> $200,000), and FUTA (0.6% net on $7,000 cap).
+  - Schema-driven 50-state + DC registry (all 9 no-income-tax states, Louisiana 2024 graduated brackets + 2025/2026 3.0% flat reform, plus all 40 remaining states + DC with configurable employer SUTA rates).
+  - Exact integer-cent money math (no floats) with automatic conservation tie-outs and content-based idempotency keys.
+- **Portal-Ready Filing & Remittance Packets**:
+  - **SSA `EFW2`** 512-byte fixed-width flat files (`RA/RE/RW/RT/RF`) for W-2/W-3 uploads.
+  - **SUTA `ICESA`** 275-byte fixed-width (`A/E/S/T/F`) and formula-safe CSV quarterly wage files.
+  - **`NACHA` ACH** 94-character PPD direct-deposit batch files (10-line blocked).
+  - **Form 941 / 940 / W-2 / W-3 / 1099-NEC** workpapers.
+  - Box-by-box **Portal Entry Sheets** for **EFTPS**, **Louisiana LaTAP (Form L-1 quarterly & L-3 annual)**, **Louisiana LWC / HiRE SUTA**, and all 50 states + DC.
+- **Remittance Tracker & Double-Entry GL Reconciliation**:
+  - Records portal confirmation numbers, filing dates, paid amounts, and SHA-256 hashes of confirmation receipt PDFs.
+  - Matches remittances against bank ACH debits, emits balanced `sovereign.gl-journal.v1` journal payloads, and locks reconciled periods.
+- **Bolt-In Contract (`sovereign.module.v1`)**:
+  - `contract: 'sovereign.module.v1'`, `moduleContractTag: 'sovereign.payroll.v1'`, `id: 'local-payroll'`.
+  - Non-destructive storage under `<activeBooksPath>/payroll/` — toggling the module OFF never deletes data.
+
+## Quick Start (Standalone CLI)
+
+```bash
+npm install
+npm run build
+
+# Initialize a standalone payroll folder
+node dist/cli/bin.js init --dir ./my-company --company "Bayou LLC" --year 2026
+
+# Inspect module manifest & status
+node dist/cli/bin.js manifest
+node dist/cli/bin.js status --dir ./my-company
+
+# Generate EFTPS & Louisiana LaTAP Portal Entry Sheets
+node dist/cli/bin.js packets --dir ./my-company --quarter 1
+
+# Launch local-only Web UI (127.0.0.1)
+node dist/cli/bin.js ui --dir ./my-company --port 4175
+```
+
+## Zero Telemetry & Manual Updates
+
+- Zero background network calls, zero telemetry, zero analytics.
+- Run `spay check-update` (or `spay check-update --json`) to manually check the npm registry.
+- Builds older than 90 days print a single offline hint on interactive TTY stderr only (never in CI, pipes, or `--json`).
+
+## Known Limits & Scope
+
+- **No tax advice / no fund custody**: Employers and CPAs are solely responsible for verifying all figures before submitting on government portals or bank ACH portals.
+- **State withholding & local taxes**: State tables model statutory/effective withholding rules and require employers to enter their state-assigned SUTA experience rate; municipal/local payroll taxes (e.g. NYC, OH RITA, PA EIT) are not yet modeled in v0.1.0.
+- **No direct government e-file transmission**: Generates portal-ready upload files and entry sheets; direct IRS MeF transmission is out of scope for v0.1.0.
+
+## License
+
+MIT — Copyright (c) 2026 Infinite Systems LLC (Tyler Tolbert).

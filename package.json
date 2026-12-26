@@ -1,0 +1,91 @@
+{
+  "name": "sovereign-payroll",
+  "version": "0.1.0",
+  "description": "Zero-dependency local-first US payroll engine (2024-2026 Federal + 50-state + DC), portal-ready EFW2/ICESA/NACHA/LaTAP/EFTPS packets, remittance GL reconciliation, and standalone CLI/UI for Grok Build and Sovereign Accounting.",
+  "license": "MIT",
+  "author": {
+    "name": "Tyler Tolbert",
+    "url": "https://github.com/ShatteredSovereign"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShatteredSovereign/sovereign-payroll.git"
+  },
+  "homepage": "https://github.com/ShatteredSovereign/sovereign-payroll#readme",
+  "bugs": {
+    "url": "https://github.com/ShatteredSovereign/sovereign-payroll/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./contract": {
+      "types": "./dist/contract/index.d.ts",
+      "import": "./dist/contract/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "sovereign-payroll": "dist/cli/bin.js",
+    "spay": "dist/cli/bin.js"
+  },
+  "files": [
+    "dist",
+    "media/icon.png",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "sideEffects": false,
+  "keywords": [
+    "payroll",
+    "us-payroll",
+    "withholding",
+    "irs-pub-15t",
+    "efw2",
+    "icesa",
+    "nacha",
+    "ach",
+    "form-941",
+    "form-940",
+    "w2",
+    "1099-nec",
+    "eftps",
+    "latap",
+    "suta",
+    "accounting",
+    "local-first",
+    "zero-dependency",
+    "grok build",
+    "cursor",
+    "typescript",
+    "cli"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "node --test --test-reporter=spec \"test/**/*.test.ts\"",
+    "test:coverage": "node -e \"require('fs').mkdirSync('coverage',{recursive:true})\" && node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-functions=95 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/**/*.test.ts\" && node scripts/lcov-to-summary.mjs",
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json",
+    "smoke": "node scripts/smoke.mjs",
+    "stress": "node scripts/stress.mjs",
+    "verify": "npm run typecheck && npm run lint && npm run test:coverage && npm run build && npm run smoke",
+    "prepack": "npm run build",
+    "benchmark": "node scripts/benchmark.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.75.0"
+  }
+}
