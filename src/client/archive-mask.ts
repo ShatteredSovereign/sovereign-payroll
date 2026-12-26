@@ -1,57 +1,78 @@
 /**
- * Masks SSNs, TINs, EINs, and bank fields on client-binder archive payloads.
+ * Recursively masks SSNs, TINs, EINs, bank fields, and state account numbers
+ * on client-binder archive payloads.
  */
 import { maskSensitiveDigits } from '../storage/vault-crypto.ts';
 import { deepCopySafe } from './copy.ts';
 import { maskEin, maskSsn } from './mask.ts';
+import { rawIdentifierKind, sensitiveKind, type SensitiveKind } from './sensitive.ts';
 
-function maskBank(rec: Record<string, unknown>): void {
-  if (typeof rec['routingNumber'] === 'string') rec['routingNumber'] = maskSensitiveDigits(rec['routingNumber']);
-  if (typeof rec['accountNumber'] === 'string') rec['accountNumber'] = maskSensitiveDigits(rec['accountNumber']);
+const BLOCKED_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+
+function maskKnownKind(kind: SensitiveKind, value: string): string {
+  if (kind === 'ssn') return maskSsn(value) ?? '***-**-****';
+  if (kind === 'ein') return maskEin(value) ?? '**-******';
+  return maskSensitiveDigits(value) ?? '****';
 }
 
-function maskEmployee(value: unknown): unknown {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
-  const rec = deepCopySafe(value) as Record<string, unknown>;
-  const last4 = typeof rec['ssnLast4'] === 'string' ? rec['ssnLast4'] : undefined;
-  const ssn = typeof rec['ssn'] === 'string' ? rec['ssn'] : undefined;
-  const masked = maskSsn(ssn, last4);
-  if (masked !== undefined) rec['ssn'] = masked;
-  if (last4 !== undefined) rec['ssnLast4'] = last4;
-  maskBank(rec);
-  return rec;
+function maskUnknownLeaf(value: string): string {
+  const raw = rawIdentifierKind(value);
+  if (raw === 'ssn') return maskSsn(value) ?? value;
+  if (raw === 'ein') return maskEin(value) ?? value;
+  return value;
 }
 
-function maskContractor(value: unknown): unknown {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
-  const rec = deepCopySafe(value) as Record<string, unknown>;
-  const last4 = typeof rec['tinLast4'] === 'string' ? rec['tinLast4'] : undefined;
-  const tin = typeof rec['tin'] === 'string' ? rec['tin'] : undefined;
-  const masked = maskEin(tin, last4);
-  if (masked !== undefined) rec['tin'] = masked;
-  maskBank(rec);
-  return rec;
+function maskLeaf(key: string | undefined, value: string): string {
+  if (key === undefined) return maskUnknownLeaf(value);
+  const kind = sensitiveKind(key);
+  if (kind === undefined) return maskUnknownLeaf(value);
+  return maskKnownKind(kind, value);
 }
 
-function maskList(value: unknown, maskItem: (item: unknown) => unknown): unknown[] {
-  return Array.isArray(value) ? value.map((item) => maskItem(item)) : [];
+function applyTinFallbacks(rec: Record<string, unknown>): void {
+  if (typeof rec['ssnLast4'] === 'string' && typeof rec['ssn'] !== 'string') {
+    rec['ssn'] = maskSsn(undefined, rec['ssnLast4']);
+  }
+  if (typeof rec['tinLast4'] === 'string' && typeof rec['tin'] !== 'string') {
+    rec['tin'] = maskEin(undefined, rec['tinLast4']);
+  }
+}
+
+function maskObject(value: Record<string, unknown>, includeSensitive: boolean): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(value)) {
+    if (!Object.hasOwn(value, key) || BLOCKED_KEYS.has(key)) continue;
+    out[key] = deepMaskValue(value[key], key, includeSensitive);
+  }
+  if (!includeSensitive) applyTinFallbacks(out);
+  return out;
+}
+
+/** Deep-masks one archive node unless an unmasked export was requested. */
+export function deepMaskValue(value: unknown, key: string | undefined, includeSensitive: boolean): unknown {
+  if (includeSensitive) return deepCopySafe(value);
+  if (Array.isArray(value)) return value.map((item) => deepMaskValue(item, key, false));
+  if (typeof value === 'object' && value !== null) return maskObject(value as Record<string, unknown>, false);
+  if (typeof value === 'string') return maskLeaf(key, value);
+  return value;
+}
+
+function asMaskedRecord(value: unknown): Record<string, unknown> {
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return {};
 }
 
 /** Masks a payroll client file for binder export. */
-export function maskPayrollFile(file: unknown): Record<string, unknown> {
-  const rec = deepCopySafe(file) as Record<string, unknown>;
-  if (typeof rec['ein'] === 'string') rec['ein'] = maskEin(rec['ein']);
-  rec['employees'] = maskList(rec['employees'], maskEmployee);
-  rec['contractors'] = maskList(rec['contractors'], maskContractor);
+export function maskPayrollFile(file: unknown, includeSensitive = false): Record<string, unknown> {
+  const rec = asMaskedRecord(deepMaskValue(file, undefined, includeSensitive));
+  if (!Array.isArray(rec['employees'])) rec['employees'] = [];
+  if (!Array.isArray(rec['contractors'])) rec['contractors'] = [];
   return rec;
 }
 
-/** Masks a filing or pay-run artifact without leaking TINs. */
-export function maskArchiveRecord(value: unknown): unknown {
-  if (typeof value !== 'object' || value === null) return value;
-  const rec = deepCopySafe(value) as Record<string, unknown>;
-  if (typeof rec['ein'] === 'string') rec['ein'] = maskEin(rec['ein']);
-  if (typeof rec['ssn'] === 'string') rec['ssn'] = maskSsn(rec['ssn']);
-  if (typeof rec['tin'] === 'string') rec['tin'] = maskEin(rec['tin']);
-  return rec;
+/** Masks a filing, pay-run, remittance, or nested bank artifact without leaking secrets. */
+export function maskArchiveRecord(value: unknown, includeSensitive = false): unknown {
+  return deepMaskValue(value, undefined, includeSensitive);
 }

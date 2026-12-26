@@ -161,6 +161,7 @@ export {
   CLIENT_ARCHIVE_SCHEMA,
   CLIENT_FILE_SCHEMA,
   exportClientPayrollArchive,
+  type ExportClientPayrollArchiveOptions,
   listClientPayrollFiles,
   listClientYears,
   migratePayrollClientCatalog,

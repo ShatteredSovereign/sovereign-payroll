@@ -65,12 +65,27 @@ function buildLink(
   return { ...base, hash: sha256Canonical(base) };
 }
 
+function findOwnedTarget(store: ClientPayrollStore, fileId: string, clientId: string): ClientPayrollFile {
+  const matches = store.files.filter((row) => row.fileId === fileId);
+  if (matches.length === 0) fail('NOT_FOUND', `Rolled-over payroll file missing: ${fileId}`);
+  const owned = matches.filter((row) => row.clientId === clientId);
+  if (owned.length === 0) {
+    fail('INVALID_INPUT', `Rolled-over payroll file ${fileId} belongs to a different client.`);
+  }
+  const file = owned[0];
+  if (file === undefined) fail('NOT_FOUND', `Rolled-over payroll file missing: ${fileId}`);
+  return file;
+}
+
 function existingResult(
   store: ClientPayrollStore,
   link: PayrollRolloverLink,
+  clientId: string,
 ): RolloverClientPayrollYearResult {
-  const file = store.files.find((row) => row.fileId === link.targetFileId);
-  if (file === undefined) fail('NOT_FOUND', `Rolled-over payroll file missing: ${link.targetFileId}`);
+  if (link.clientId !== clientId) {
+    fail('INVALID_INPUT', `Rollover link for ${link.targetFileId} belongs to a different client.`);
+  }
+  const file = findOwnedTarget(store, link.targetFileId, clientId);
   return {
     alreadyRolledOver: true,
     store,
@@ -87,6 +102,12 @@ function assertTargetFree(store: ClientPayrollStore, clientId: string, targetTax
   }
 }
 
+function assertNoForeignFileId(store: ClientPayrollStore, fileId: string, clientId: string): void {
+  if (store.files.some((row) => row.fileId === fileId && row.clientId !== clientId)) {
+    fail('INVALID_INPUT', `Payroll fileId ${fileId} belongs to a different client.`);
+  }
+}
+
 /** Rolls a client payroll file into targetTaxYear (default sourceTaxYear + 1). */
 export function rolloverClientPayrollYear(
   store: ClientPayrollStore,
@@ -95,12 +116,13 @@ export function rolloverClientPayrollYear(
   const clientId = assertSafeClientId(input.clientId, 'clientId');
   const { sourceTaxYear, targetTaxYear } = resolveYears(input);
   const existing = findLink(store, clientId, sourceTaxYear, targetTaxYear);
-  if (existing !== undefined) return existingResult(cloneStore(store), existing);
+  if (existing !== undefined) return existingResult(cloneStore(store), existing, clientId);
   const source = requireSourceFile(store, clientId, sourceTaxYear);
   assertTargetFree(store, clientId, targetTaxYear);
   const file = buildRolledPayrollFile(source, targetTaxYear);
-  const carried = carryEmployees(source.employees).map((emp) => emp.id).sort((a, b) => a.localeCompare(b));
-  const excluded = excludedEmployeeIds(source.employees);
+  assertNoForeignFileId(store, file.fileId, clientId);
+  const carried = carryEmployees(source.employees, clientId).map((emp) => emp.id).sort((a, b) => a.localeCompare(b));
+  const excluded = excludedEmployeeIds(source.employees, clientId);
   const link = buildLink(clientId, source, file, { carried, excluded });
   const next: ClientPayrollStore = {
     files: [...cloneStore(store).files, file],

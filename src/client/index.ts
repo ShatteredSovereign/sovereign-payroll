@@ -1,5 +1,5 @@
 /** Client-file YoY linking, rollover, additive migration, and masked binder archives. */
-export { exportClientPayrollArchive } from './archive.ts';
+export { exportClientPayrollArchive, type ExportClientPayrollArchiveOptions } from './archive.ts';
 export { verifyClientPayrollArchive } from './archive-verify.ts';
 export { sha256Canonical, canonicalize } from './canonical.ts';
 export { assertClientTaxYear, assertSafeClientId } from './ids.ts';
