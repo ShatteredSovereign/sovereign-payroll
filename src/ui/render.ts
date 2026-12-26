@@ -3,10 +3,11 @@
  */
 import { PAYROLL_MODULE_MANIFEST } from '../contract/manifest.ts';
 import { sumCents } from '../core/money.ts';
+import type { PayRunResult } from '../engine/types.ts';
+import type { EntityProfile } from '../profile/types.ts';
 import type { PayrollStoreSnapshot } from '../remittance/types.ts';
 import { escapeHtml } from './brand.ts';
-import { renderClientScript, THEME_BOOT_SCRIPT } from './client-script.ts';
-import { PAYROLL_EXTRA_CSS, PAYROLL_INTERACTIONS_SCRIPT } from './client-script.ts';
+import { finishDashboardHtml, renderDashboardStart } from './page-chrome.ts';
 import {
   renderFilingsPreviewPanel,
   renderPayrollRunsPanel,
@@ -14,10 +15,17 @@ import {
   renderTaxBreakdownPanel,
   usd,
 } from './panels.ts';
-import { renderOverlays, renderTopbar, TUTORIAL_STORAGE_KEY } from './shell-chrome.ts';
-import { renderStylesheet } from './styles.ts';
-import { injectBillingPanel, injectSupportInfoPanel } from './support-info-panel.ts';
-import { getSupportInfo } from '../support/support-info.ts';
+import { renderRunPayrollForm } from './run-forms.ts';
+import { renderCompanyForm, renderContractorForm, renderEmployeeForm } from './setup-forms.ts';
+
+/** Optional interactive view state for CSRF forms, preview, and flash errors. */
+export interface PayrollUiView {
+  readonly csrfToken?: string;
+  readonly profile?: EntityProfile | null;
+  readonly preview?: PayRunResult | null;
+  readonly form?: ReadonlyMap<string, string>;
+  readonly flash?: string;
+}
 
 function kpi(label: string, value: string, sub: string, accent = false): string {
   const cls = accent ? 'card kpi-gold' : 'card';
@@ -38,27 +46,33 @@ function renderOverview(snap: PayrollStoreSnapshot): string {
   ].join('');
 }
 
+function renderSetup(snap: PayrollStoreSnapshot, view: PayrollUiView): string {
+  const csrf = view.csrfToken ?? '';
+  const flash = view.flash !== undefined && view.flash.length > 0
+    ? `<p class="flash danger" id="flash">${escapeHtml(view.flash)}</p>`
+    : '';
+  return [
+    flash,
+    renderCompanyForm(snap, view.profile ?? null, csrf),
+    renderEmployeeForm(snap, csrf),
+    renderContractorForm(snap, csrf),
+    renderRunPayrollForm(snap, csrf, view.preview ?? null, view.form),
+  ].join('');
+}
+
 /** Renders the standalone Sovereign Payroll dashboard HTML page. */
-export function renderPayrollDashboardHtml(snap: PayrollStoreSnapshot): string {
+export function renderPayrollDashboardHtml(snap: PayrollStoreSnapshot, view: PayrollUiView = {}): string {
   const badge = snap.companyName + ' · Tax Year ' + String(snap.taxYear) + ' · ' + PAYROLL_MODULE_MANIFEST.moduleContractTag;
   const html = [
-    '<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"/>',
-    '<meta name="viewport" content="width=device-width,initial-scale=1"/>',
-    '<title>Sovereign Payroll — ' + escapeHtml(snap.companyName) + '</title>',
-    '<script>' + THEME_BOOT_SCRIPT + '</script>',
-    '<style>' + renderStylesheet() + '\n' + PAYROLL_EXTRA_CSS + '</style></head><body>',
-    renderTopbar(badge),
+    renderDashboardStart(snap.companyName, badge),
     '<main>',
     renderOverview(snap),
+    renderSetup(snap, view),
     renderPayrollRunsPanel(snap),
     renderTaxBreakdownPanel(snap),
     renderFilingsPreviewPanel(snap),
     renderRemittancesPanel(snap),
     '</main>',
-    renderOverlays(),
-    '<script>' + renderClientScript(TUTORIAL_STORAGE_KEY) + '</script>',
-    '<script>' + PAYROLL_INTERACTIONS_SCRIPT + '</script>',
-    '</body></html>',
   ].join('');
-  return injectBillingPanel(injectSupportInfoPanel(html, getSupportInfo({ taxPackVersion: '2026.1' })), 'payroll');
+  return finishDashboardHtml(html);
 }

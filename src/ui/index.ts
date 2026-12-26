@@ -8,3 +8,5 @@ export {
 } from './brand.ts';
 export { renderPayrollDashboardHtml } from './render.ts';
 export { startPayrollUiServer, type PayrollUiServerHandle } from './server.ts';
+export { isLoopbackHost, normalizeLoopbackHost } from './loopback.ts';
+export { openBrowserUrl } from './open-browser.ts';

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- Interactive local Web UI forms for Company Setup, Employee Setup (including CSV import), Contractor Setup, and Run Payroll with gross-to-net preview, posting, and pay stub / Form 941 / W-2 / NACHA / GL journal exports. Forms use CSRF tokens, same-origin checks, and HTML escaping. SSNs, TINs, EINs, and bank numbers stay masked on display and are never written into HTML attributes.
+- Shared workspace `entity-profile.json` (`sovereign.entity-profile.v1`) with bounded reads, fail-closed validation, and atomic writes so company identity entered in `sovereign-accounting` or another sibling module pre-fills payroll setup.
+- `spay ui --host` (default `127.0.0.1`, exit 2 for non-loopback), `--port`, and `--open` (cross-platform browser open, no-op in CI or headless sessions). The UI keeps running when stdin is closed. Unknown `spay ui` flags exit 2.
+
 ### Security
 
 - Client-binder archives now deep-mask every nested SSN, EIN, TIN, routing number, bank account, direct-deposit account, and state employer / SUTA / withholding account across payroll files, pay runs, filings, remittances, and contractor batches. Raw dashed SSNs and EINs under unknown fields are masked unless `includeSensitive` is explicitly requested. `verifyClientPayrollArchive` scans the entire archive JSON and fails closed if any unmasked identifier or account number remains.

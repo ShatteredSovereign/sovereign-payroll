@@ -2,7 +2,7 @@
  * Remittance tracker, bank ACH matching, and double-entry GL reconciliation types.
  */
 import type { ContractorPaymentResult, ContractorRecord, EmployeeRecord, PayRunResult } from '../engine/types.ts';
-import type { StateCode, TaxYear } from '../tax-tables/types.ts';
+import type { PayFrequency, StateCode, TaxYear } from '../tax-tables/types.ts';
 
 export type RemittanceKind =
   | 'FEDERAL_941'
@@ -72,6 +72,15 @@ export interface PayrollStoreSnapshot {
   readonly clientId?: string;
   readonly engagementId?: string;
   readonly ein?: string;
+  readonly dba?: string;
+  readonly entityType?: string;
+  readonly stateCode?: StateCode;
+  readonly payFrequency?: PayFrequency;
+  readonly defaultPayMethod?: 'direct_deposit' | 'check';
+  readonly bankRoutingNumber?: string;
+  readonly bankAccountNumber?: string;
+  readonly bankAccountType?: 'checking' | 'savings';
+  readonly nextCheckNumber?: number;
   readonly employees: readonly EmployeeRecord[];
   readonly contractors: readonly ContractorRecord[];
   readonly payRuns: readonly PayRunResult[];

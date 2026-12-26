@@ -213,4 +213,12 @@ export const PAYROLL_EXTRA_CSS = [
   '.picker button[aria-pressed="true"]{border-color:var(--accent);color:var(--gold);background:var(--bg-subtle);}',
   '[hidden]{display:none!important;}',
   '.run-detail,.quarter-detail{margin-top:8px;}',
+  '.setup-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px;}',
+  '.setup-form label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--ink-2);}',
+  '.setup-form input,.setup-form select,.setup-form textarea{background:var(--bg-canvas);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font:inherit;}',
+  '.setup-form button{grid-column:1/-1;justify-self:start;}',
+  '.setup-form .check{flex-direction:row;align-items:center;}',
+  '.run-emp{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;padding:8px 0;border-bottom:1px solid var(--border);}',
+  '.flash{padding:10px 12px;border:1px solid var(--danger);border-radius:8px;margin-bottom:12px;}',
+  '.export-row a{color:var(--gold);}',
 ].join('\n');

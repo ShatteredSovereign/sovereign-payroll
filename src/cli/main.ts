@@ -5,7 +5,7 @@ import { createStandaloneContext, PAYROLL_MODULE_MANIFEST, resolvePayrollDataDir
 import { buildEftps941Sheet, buildLouisianaLaTapSheet } from '../filings/portal-sheets.ts';
 import { loadPayrollStore, savePayrollStore } from '../remittance/store.ts';
 import type { TaxYear } from '../tax-tables/types.ts';
-import { startPayrollUiServer } from '../ui/server.ts';
+import { handleUiCommand } from './ui-command.ts';
 import { checkForUpdate, type RegistryFetcher } from './check-update.ts';
 import { ISSUES_URL, showStarLinks, STAR_LINKS_HELP, type TerminalFacts } from './star-links.ts';
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from './update-notice.ts';
@@ -45,7 +45,7 @@ function formatHelp(facts: TerminalFacts): string {
     '  spay status --dir <path> [--json]',
     '  spay packets --dir <path> [--quarter 1|2|3|4] [--json]',
     '  spay manifest [--json]',
-    '  spay ui --dir <path> [--port <num>]',
+    '  spay ui --dir <path> [--host 127.0.0.1] [--port <num>] [--open]',
     '  spay check-update [--json]',
     SUPPORT_INFO_HELP,
     BILLING_HELP,
@@ -114,11 +114,7 @@ function handlePackets(argv: readonly string[], io: CliIo): number {
 }
 
 async function handleUi(argv: readonly string[], io: CliIo): Promise<number> {
-  const dir = getFlag(argv, '--dir') ?? process.cwd();
-  const port = Number(getFlag(argv, '--port') ?? '0');
-  const server = await startPayrollUiServer({ payrollDataDir: resolvePayrollDataDir(null, dir), port });
-  io.stdout(`Sovereign Payroll UI running at ${server.url}`);
-  return 0;
+  return handleUiCommand(argv.slice(1), io);
 }
 
 const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, CommandHandler>([
