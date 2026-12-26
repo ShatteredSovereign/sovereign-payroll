@@ -1,6 +1,6 @@
 /**
- * Schema-driven 50-state + DC withholding & SUTA wage-base registry (51 jurisdictions).
- * Compact pipe-delimited table keeps all 51 jurisdictions declarative and auditable.
+ * Schema-driven 50-state + DC + VI withholding & SUTA wage-base registry (52 jurisdictions).
+ * Compact pipe-delimited table keeps all 52 jurisdictions declarative and auditable.
  * CPA REVIEW ITEM. LA payroll withholding is 3.09% (LDR formula); 3.00% is the IT-540 income-tax rate.
  */
 import type { StateCode, StateTaxRule, StateYearOverride, TaxYear } from './types.ts';
@@ -58,6 +58,7 @@ const RAW_STATE_ROWS: readonly string[] = [
   'WI|Wisconsin|1|53000|1396000|1400000|30500|My Tax Account (WI DOR)|Form WT-6|DWD UI Employer Portal',
   'WV|West Virginia|1|48200|200000|952100|27000|MyTaxes (WV Tax Division)|Form WV/IT-101Q|WorkForce WV Employer Portal',
   'WY|Wyoming|0|0|0|3240000|15000|None (No State Income Tax)|N/A|WYUI Employer Portal',
+  'VI|U.S. Virgin Islands|0|0|0|3210000|20000|None (Mirror-code territory; FUTA Schedule A)|N/A|VIDOL Employer Portal',
 ];
 
 const YEAR_2024: TaxYear = 2024;
@@ -136,7 +137,7 @@ function parseStateRow(row: string): StateTaxRule {
   return withYearOverrides(rule, extrasOverride(code, ratePpm, singleStd));
 }
 
-/** Complete 50-state + DC payroll tax registry (51 jurisdictions). */
+/** Complete 50-state + DC + VI payroll tax registry (52 jurisdictions). */
 export const STATE_TAX_REGISTRY: ReadonlyMap<StateCode, StateTaxRule> = new Map(
   RAW_STATE_ROWS.map((r) => {
     const rule = parseStateRow(r);

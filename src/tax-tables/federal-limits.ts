@@ -96,7 +96,7 @@ export function nraPeriodAddonCents(taxYear: TaxYear, frequency: PayFrequency): 
 /** Form 940 Schedule A credit-reduction rates in ppm. CPA REVIEW ITEM. */
 const FUTA_CREDIT_REDUCTION: ReadonlyMap<TaxYear, ReadonlyMap<string, number>> = new Map([
   [2025, new Map([['CA', FUTA_CA_2025_PPM], ['VI', FUTA_VI_2025_PPM]])],
-  [2026, new Map([['CA', FUTA_CA_2026_PPM]])],
+  [2026, new Map([['CA', FUTA_CA_2026_PPM], ['VI', 0]])],
 ]);
 
 /** Additional FUTA credit-reduction rate for a state/territory (0 when none). */
@@ -109,7 +109,7 @@ export function effectiveFutaRatePpm(taxYear: TaxYear, jurisdiction: string, net
   return netRatePpm + futaCreditReductionPpm(taxYear, jurisdiction);
 }
 
-/** Jurisdictions with a non-zero Form 940 Schedule A credit reduction. */
+/** Form 940 Schedule A jurisdictions, including VI at 0% after TY2026 repayment. */
 export function listFutaCreditReductionStates(taxYear: TaxYear): readonly { code: string; reductionRatePpm: number }[] {
   const row = FUTA_CREDIT_REDUCTION.get(taxYear);
   if (!row) return [];

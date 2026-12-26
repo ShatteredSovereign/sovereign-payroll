@@ -5,7 +5,9 @@
 import { fail } from '../core/errors.ts';
 import { applyRatePpm, computeCappedWages } from '../core/money.ts';
 import { evaluateBracketsCents } from './federal.ts';
+import { computeCaMethodBAnnualCents } from './states-ca-method-b.ts';
 import { STATE_TAX_REGISTRY } from './states-data.ts';
+import { computeNyMethodIiAnnualCents } from './states-ny-method-ii.ts';
 import { PRIORITY_PROGRESSIVE_2026 } from './states-progressive.ts';
 import type { FilingStatus, StateCode, StateTaxRule, StateYearOverride, TaxBracket, TaxYear } from './types.ts';
 
@@ -14,12 +16,12 @@ export function getStateTaxRule(code: string): StateTaxRule {
   const upper = code.trim().toUpperCase() as StateCode;
   const rule = STATE_TAX_REGISTRY.get(upper);
   if (!rule) {
-    fail('UNSUPPORTED_STATE', `Unsupported state code: ${code}. Expected 2-letter US state or DC.`);
+    fail('UNSUPPORTED_STATE', `Unsupported state code: ${code}. Expected 2-letter US state, DC, or VI.`);
   }
   return rule;
 }
 
-/** Lists all 51 supported jurisdictions (50 states + DC) in code order. */
+/** Lists all 52 supported jurisdictions (50 states + DC + VI) in code order. */
 export function listSupportedStates(): readonly StateTaxRule[] {
   return [...STATE_TAX_REGISTRY.values()];
 }
@@ -35,6 +37,12 @@ interface ResolvedStateParams {
 
 function marriedLike(status: FilingStatus): boolean {
   return status === 'married';
+}
+
+function laMarriedDeduction(status: FilingStatus, code: '0' | '1' | '2' | undefined): boolean {
+  if (code === '1') return false;
+  if (code === '2') return true;
+  return status === 'married' || status === 'head_of_household';
 }
 
 function progressiveParams(code: StateTaxRule['code'], filingStatus: FilingStatus): ResolvedStateParams | undefined {
@@ -82,11 +90,30 @@ function overrideBrackets(rule: StateTaxRule, taxYear: TaxYear, married: boolean
   return ov.brackets;
 }
 
-function overrideParams(rule: StateTaxRule, taxYear: TaxYear, filingStatus: FilingStatus): ResolvedStateParams {
+function laStdDeduction(
+  rule: StateTaxRule,
+  taxYear: TaxYear,
+  filingStatus: FilingStatus,
+  laCode: '0' | '1' | '2' | undefined,
+): number {
+  if (taxYear >= LA_FORMULA_START_YEAR && laCode === '0') return 0;
+  return stdDeduction(rule, taxYear, laMarriedDeduction(filingStatus, taxYear >= LA_FORMULA_START_YEAR ? laCode : undefined));
+}
+
+function overrideParams(
+  rule: StateTaxRule,
+  taxYear: TaxYear,
+  filingStatus: FilingStatus,
+  laCode: '0' | '1' | '2' | undefined,
+): ResolvedStateParams {
   const ov = yearOverride(rule, taxYear);
-  const married = marriedLike(filingStatus);
+  const married = rule.code === 'LA'
+    ? laMarriedDeduction(filingStatus, taxYear >= LA_FORMULA_START_YEAR ? laCode : undefined)
+    : marriedLike(filingStatus);
   return {
-    stdDeductionCents: stdDeduction(rule, taxYear, married),
+    stdDeductionCents: rule.code === 'LA'
+      ? laStdDeduction(rule, taxYear, filingStatus, laCode)
+      : stdDeduction(rule, taxYear, married),
     personalExemptionCents: firstDefined([ov?.personalExemptionCents, rule.personalExemptionCents], 0),
     taxableThresholdCents: taxableThreshold(rule, taxYear, married),
     taxCreditCents: firstDefined([ov?.taxCreditSingleCents, rule.taxCreditSingleCents], 0),
@@ -96,13 +123,37 @@ function overrideParams(rule: StateTaxRule, taxYear: TaxYear, filingStatus: Fili
 }
 
 const PRIORITY_PROGRESSIVE_YEAR: TaxYear = 2026;
+const LA_FORMULA_START_YEAR: TaxYear = 2025;
+const METHOD_START_YEAR: TaxYear = 2025;
 
-function resolveStateParams(rule: StateTaxRule, taxYear: TaxYear, filingStatus: FilingStatus): ResolvedStateParams {
-  if (taxYear === PRIORITY_PROGRESSIVE_YEAR) {
+function resolveStateParams(
+  rule: StateTaxRule,
+  taxYear: TaxYear,
+  filingStatus: FilingStatus,
+  laCode: '0' | '1' | '2' | undefined,
+): ResolvedStateParams {
+  if (taxYear === PRIORITY_PROGRESSIVE_YEAR && rule.code !== 'CA' && rule.code !== 'NY') {
     const progressive = progressiveParams(rule.code, filingStatus);
     if (progressive) return progressive;
   }
-  return overrideParams(rule, taxYear, filingStatus);
+  return overrideParams(rule, taxYear, filingStatus, laCode);
+}
+
+function methodAnnualTax(options: {
+  annualTaxableWagesCents: number;
+  stateCode: StateCode;
+  filingStatus: FilingStatus;
+  taxYear: TaxYear;
+  allowances?: number;
+}): number | undefined {
+  const allowances = options.allowances ?? 0;
+  if (options.stateCode === 'CA' && options.taxYear >= METHOD_START_YEAR) {
+    return computeCaMethodBAnnualCents(options.annualTaxableWagesCents, options.filingStatus, options.taxYear, allowances);
+  }
+  if (options.stateCode === 'NY' && options.taxYear >= METHOD_START_YEAR) {
+    return computeNyMethodIiAnnualCents(options.annualTaxableWagesCents, options.filingStatus, options.taxYear, allowances);
+  }
+  return undefined;
 }
 
 /** Computes annualized state income tax withholding in cents. */
@@ -111,10 +162,14 @@ export function computeAnnualStateTaxCents(options: {
   stateCode: StateCode;
   filingStatus: FilingStatus;
   taxYear: TaxYear;
+  allowances?: number;
+  laStandardDeductionCode?: '0' | '1' | '2';
 }): number {
   const rule = getStateTaxRule(options.stateCode);
   if (!rule.hasIncomeTax || options.annualTaxableWagesCents <= 0) return 0;
-  const params = resolveStateParams(rule, options.taxYear, options.filingStatus);
+  const method = methodAnnualTax(options);
+  if (method !== undefined) return method;
+  const params = resolveStateParams(rule, options.taxYear, options.filingStatus, options.laStandardDeductionCode);
   const afterDed = Math.max(0, options.annualTaxableWagesCents - params.stdDeductionCents - params.personalExemptionCents);
   const netAnnual = Math.max(0, afterDed - params.taxableThresholdCents);
   const raw = params.brackets ? evaluateBracketsCents(netAnnual, params.brackets) : applyRatePpm(netAnnual, params.ratePpm);

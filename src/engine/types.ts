@@ -58,6 +58,10 @@ export interface EmployeeRecord {
   readonly w4Step4bDeductionsCents?: number;
   readonly extraFederalWithholdingCents?: number;
   readonly extraStateWithholdingCents?: number;
+  /** CA DE 4 / NY IT-2104 withholding allowances (default 0). */
+  readonly stateWithholdingAllowances?: number;
+  /** Louisiana L-4 Block A standard-deduction code: 0, 1, or 2. */
+  readonly laStandardDeductionCode?: '0' | '1' | '2';
   readonly federalExempt?: boolean;
   readonly nonresidentAlien?: boolean;
   readonly sdiExempt?: boolean;

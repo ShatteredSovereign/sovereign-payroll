@@ -14,9 +14,15 @@ import type { Efw2EmployeeWage, Efw2Employer } from './efw2-types.ts';
 
 export type { Efw2EmployeeWage, Efw2Employer };
 
+function withEmployerAccount(emp: Efw2EmployeeWage, employer: Efw2Employer): Efw2EmployeeWage {
+  if (emp.stateEmployerAccountNumber !== undefined) return emp;
+  if (employer.stateEmployerAccountNumber === undefined) return emp;
+  return { ...emp, stateEmployerAccountNumber: employer.stateEmployerAccountNumber };
+}
+
 function employeeBlock(emp: Efw2EmployeeWage, taxYear: TaxYear): string[] {
   const lines = [buildRwRecord(emp)];
-  if (needsRoRecord(emp)) lines.push(buildRoRecord(emp, taxYear));
+  if (needsRoRecord(emp, taxYear)) lines.push(buildRoRecord(emp, taxYear));
   lines.push(buildRsRecord(emp, taxYear));
   return lines;
 }
@@ -53,16 +59,41 @@ function assertRtCrossFoot(rt: string, rw: readonly Efw2EmployeeWage[]): void {
   }
 }
 
-function assertRuCrossFoot(ru: string, optional: readonly Efw2EmployeeWage[]): void {
+function assertRuTipsAndSimple(ru: string, optional: readonly Efw2EmployeeWage[]): void {
   const tips = sumField(optional, (w) => w.allocatedTipsCents ?? 0);
   const simple = sumField(optional, (w) => w.simpleIraCents ?? 0);
-  const cash = sumField(optional, (w) => w.cashTipsCents ?? 0);
   if (Number(slicePos(ru, RU_TIPS_START, RU_TIPS_END)) !== tips || Number(slicePos(ru, RU_SIMPLE_START, RU_SIMPLE_END)) !== simple) {
     fail('CONSERVATION_VIOLATION', 'EFW2 RU totals do not cross-foot RO optional records.');
   }
+}
+
+const TY2026: TaxYear = 2026;
+
+function assertRuCrossFoot(ru: string, optional: readonly Efw2EmployeeWage[]): void {
+  assertRuTipsAndSimple(ru, optional);
+  const cash = sumField(optional, (w) => w.cashTipsCents ?? 0);
   if (Number(slicePos(ru, RU_CASH_START, RU_CASH_END)) !== cash) {
     fail('CONSERVATION_VIOLATION', 'EFW2 RU cash-tip totals do not cross-foot RO optional records.');
   }
+}
+
+function assertRuForYear(ru: string, optional: readonly Efw2EmployeeWage[], taxYear: TaxYear): void {
+  if (taxYear >= TY2026) assertRuCrossFoot(ru, optional);
+  else assertRuTipsAndSimple(ru, optional);
+}
+
+function optionalRuRecord(optional: readonly Efw2EmployeeWage[], taxYear: TaxYear): string | undefined {
+  if (optional.length === 0) return undefined;
+  const ru = buildRuRecord(optional, taxYear);
+  assertRuForYear(ru, optional, taxYear);
+  return ru;
+}
+
+function stateTotals(employees: readonly Efw2EmployeeWage[]): { wages: number; tax: number } {
+  return {
+    wages: employees.reduce((a, w) => a + (w.stateWagesCents ?? w.wagesCents), 0),
+    tax: employees.reduce((a, w) => a + (w.stateTaxCents ?? 0), 0),
+  };
 }
 
 /** Generates a complete SSA EFW2 512-byte fixed-width flat file (CRLF delimited). */
@@ -72,22 +103,20 @@ export function generateEfw2File(options: {
   employees: readonly Efw2EmployeeWage[];
 }): string {
   if (options.employees.length === 0) fail('INVALID_INPUT', 'EFW2 generation requires at least one employee wage record.');
-  const optional = options.employees.filter(needsRoRecord);
-  const rt = buildRtRecord(options.employees);
-  assertRtCrossFoot(rt, options.employees);
-  const ru = optional.length > 0 ? buildRuRecord(optional) : undefined;
-  if (ru !== undefined) assertRuCrossFoot(ru, optional);
+  const employees = options.employees.map((emp) => withEmployerAccount(emp, options.employer));
+  const optional = employees.filter((emp) => needsRoRecord(emp, options.taxYear));
+  const rt = buildRtRecord(employees);
+  assertRtCrossFoot(rt, employees);
+  const ru = optionalRuRecord(optional, options.taxYear);
+  const totals = stateTotals(employees);
   const lines = [
     buildRaRecord(options.employer),
     buildReRecord(options.employer, options.taxYear),
-    ...options.employees.flatMap((emp) => employeeBlock(emp, options.taxYear)),
+    ...employees.flatMap((emp) => employeeBlock(emp, options.taxYear)),
     rt,
     ...(ru !== undefined ? [ru] : []),
-    buildRvRecord(
-      options.employees.reduce((a, w) => a + (w.stateWagesCents ?? w.wagesCents), 0),
-      options.employees.reduce((a, w) => a + (w.stateTaxCents ?? 0), 0),
-    ),
-    buildRfRecord(options.employees.length),
+    buildRvRecord(totals.wages, totals.tax),
+    buildRfRecord(employees.length),
   ];
   return lines.join('\r\n') + '\r\n';
 }

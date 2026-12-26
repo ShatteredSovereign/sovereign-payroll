@@ -6,7 +6,8 @@ import { fail } from '../core/errors.ts';
 import { applyRatePpm, computeCappedWages } from '../core/money.ts';
 import { getFederalTaxTable } from '../tax-tables/federal.ts';
 import { effectiveFutaRatePpm } from '../tax-tables/federal-limits.ts';
-import { computeAnnualStateTaxCents, computePeriodSutaCents } from '../tax-tables/states.ts';
+import { computePeriodSutaCents } from '../tax-tables/states.ts';
+import { computePeriodStateTaxCents } from '../tax-tables/states-period.ts';
 import { computePeriodSdiPfmlCents } from '../tax-tables/states-sdi.ts';
 import { PAY_PERIODS_PER_YEAR, type FederalTaxTable, type TaxYear } from '../tax-tables/types.ts';
 import { computePeriodFederalWithholdingCents, resolveW4Election } from '../tax-tables/w4-withholding.ts';
@@ -64,16 +65,18 @@ function computeIncomeTaxes(options: {
     }) + applyRatePpm(options.supplementalCents, SUPPLEMENTAL_FED_RATE_PPM);
 
   const stateTaxable = Math.max(0, options.regularPlusOtCents + options.supplementalCents - options.fitPreTaxCents);
-  const annualState = computeAnnualStateTaxCents({
-    annualTaxableWagesCents: stateTaxable * periods,
+  const stateIncomeTaxCents = computePeriodStateTaxCents({
+    periodTaxableWagesCents: stateTaxable,
     stateCode: employee.stateCode,
     filingStatus: employee.filingStatus,
     taxYear: options.taxYear,
-  });
-  return {
-    federalIncomeTaxCents,
-    stateIncomeTaxCents: Math.round(annualState / periods) + (employee.extraStateWithholdingCents ?? 0),
-  };
+    frequency: employee.payFrequency,
+    allowances: employee.stateWithholdingAllowances ?? 0,
+    ...(employee.laStandardDeductionCode !== undefined
+      ? { laStandardDeductionCode: employee.laStandardDeductionCode }
+      : {}),
+  }) + (employee.extraStateWithholdingCents ?? 0);
+  return { federalIncomeTaxCents, stateIncomeTaxCents };
 }
 
 function computeFicaAndUnemployment(
