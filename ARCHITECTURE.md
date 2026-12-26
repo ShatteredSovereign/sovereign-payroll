@@ -4,9 +4,9 @@
 
 1. **`src/core/`**: Integer-cent money math (`money.ts`), structured errors (`errors.ts`), RFC-4180 formula-safe CSV (`csv.ts`), and fail-closed atomic filesystem + symlink/path-containment guards (`fs-atomic.ts`).
 2. **`src/contract/`**: `sovereign.module.v1` / `sovereign.payroll.v1` manifest, shared `SuiteContextState` types, and non-destructive `payroll/` directory resolution and toggle state.
-3. **`src/tax-tables/`**: Year-indexed 2024–2026 IRS Pub 15-T federal tables (`federal.ts`) and 51-jurisdiction schema-driven state withholding & SUTA registry (`states-data.ts`, `states.ts`).
-4. **`src/engine/`**: W-2 pay stub tax computation (`withholding.ts`) and pay run / 1099-NEC contractor batch calculation with conservation tie-outs and idempotency keys (`calculator.ts`).
-5. **`src/filings/`**: Fixed-width `EFW2` (512-byte), `ICESA` (275-byte) + SUTA CSV, `NACHA` ACH (94-char), Form 941/940/W-2/W-3/1099-NEC workpapers, and EFTPS/LaTAP/50-state Portal Entry Sheets.
+3. **`src/tax-tables/`**: Year-indexed 2024–2026 IRS Pub 15-T federal tables (`federal.ts`), W-4 Worksheet 1A (`w4-withholding.ts`), benefit caps / FUTA Schedule A (`federal-limits.ts`), 51-jurisdiction state registry (`states-data.ts`, `states.ts`), 2026 priority progressive brackets (`states-progressive.ts`), and SDI/PFML programs (`states-sdi.ts`).
+4. **`src/engine/`**: W-2 pay stub tax computation (`withholding.ts`), annual benefit-cap enforcement (`benefit-caps.ts`), and pay run / 1099-NEC contractor batch calculation with conservation tie-outs and idempotency keys (`calculator.ts`).
+5. **`src/filings/`**: Fixed-width `EFW2` (512-byte, SSA Pub 42-007 positions), `ICESA` (275-byte) + SUTA CSV, `NACHA` ACH (94-char), Form 941/940/W-2/W-3/1099-NEC workpapers, and EFTPS/LaTAP/50-state Portal Entry Sheets.
 6. **`src/remittance/`**: Non-destructive JSON store (`store.ts`) and balanced double-entry `sovereign.gl-journal.v1` accrual & remittance clearing reconciliation (`gl-reconcile.ts`).
 7. **`src/ui/`** & **`src/cli/`**: Standalone local HTTP UI (`127.0.0.1` only, 4-pointed crown emblem) and `spay` CLI with zero-telemetry `check-update`, >90-day offline hint, and interactive Star/Feedback links.
 

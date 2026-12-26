@@ -30,15 +30,21 @@ const OPTIONAL_CENTS_FLAGS: ReadonlyMap<string, keyof EmployeeRecord> = new Map<
   ['--garnishment-cents', 'garnishmentCents'],
   ['--extra-federal-cents', 'extraFederalWithholdingCents'],
   ['--extra-state-cents', 'extraStateWithholdingCents'],
+  ['--pre-tax-fsa-cents', 'preTaxHealthFsaCents'],
+  ['--pre-tax-dcfsa-cents', 'preTaxDependentCareFsaCents'],
+  ['--w4-step3-cents', 'w4Step3CreditsCents'],
+  ['--w4-step4a-cents', 'w4Step4aOtherIncomeCents'],
+  ['--w4-step4b-cents', 'w4Step4bDeductionsCents'],
 ]);
 
 const ADD_SPEC: FlagSpec = {
   valueFlags: new Set([
     '--dir', '--id', '--name', '--ssn-last4', '--pay-type', '--rate-cents', '--frequency',
-    '--filing-status', '--state', '--suta-rate-ppm', ...OPTIONAL_CENTS_FLAGS.keys(),
+    '--filing-status', '--state', '--suta-rate-ppm', '--age', '--hsa-coverage', '--employee-count',
+    ...OPTIONAL_CENTS_FLAGS.keys(),
   ]),
   repeatableFlags: new Set(),
-  booleanFlags: new Set(['--json']),
+  booleanFlags: new Set(['--json', '--w4-step2', '--federal-exempt', '--nra', '--sdi-exempt']),
 };
 
 const LIST_SPEC: FlagSpec = {
@@ -64,7 +70,28 @@ function optionalAmounts(parsed: ParsedFlags): Partial<EmployeeRecord> {
   }
   const suta = flagValue(parsed, '--suta-rate-ppm');
   if (suta !== undefined) out.employerSutaRatePpm = parseRatePpm(suta, '--suta-rate-ppm');
+  const age = flagValue(parsed, '--age');
+  if (age !== undefined) out.ageYears = parseCents(age, '--age');
+  const count = flagValue(parsed, '--employee-count');
+  if (count !== undefined) out.employerEmployeeCount = parseCents(count, '--employee-count');
   return out;
+}
+
+function parseHsaCoverage(raw: string | undefined): 'self' | 'family' | undefined {
+  if (raw === undefined) return undefined;
+  if (raw === 'self' || raw === 'family') return raw;
+  fail('INVALID_INPUT', '--hsa-coverage must be self or family.');
+}
+
+function optionalElections(parsed: ParsedFlags): Partial<EmployeeRecord> {
+  const coverage = parseHsaCoverage(flagValue(parsed, '--hsa-coverage'));
+  return {
+    ...(parsed.flags.has('--w4-step2') ? { w4Step2Checkbox: true } : {}),
+    ...(parsed.flags.has('--federal-exempt') ? { federalExempt: true } : {}),
+    ...(parsed.flags.has('--nra') ? { nonresidentAlien: true } : {}),
+    ...(parsed.flags.has('--sdi-exempt') ? { sdiExempt: true } : {}),
+    ...(coverage !== undefined ? { hsaCoverage: coverage } : {}),
+  };
 }
 
 function buildEmployee(parsed: ParsedFlags): EmployeeRecord {
@@ -78,6 +105,7 @@ function buildEmployee(parsed: ParsedFlags): EmployeeRecord {
     filingStatus: parseFilingStatus(requireFlag(parsed, '--filing-status')),
     stateCode: parseState(requireFlag(parsed, '--state')),
     ...optionalAmounts(parsed),
+    ...optionalElections(parsed),
   };
 }
 

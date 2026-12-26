@@ -42,7 +42,14 @@ describe('2024-2026 Federal + 50-state + DC tax tables', () => {
       filingStatus: 'single',
       taxYear: 2026,
     });
-    assert.ok(la2024 > la2026, 'LA 2025/2026 flat 3% reform lowers withholding vs 2024');
+    assert.ok(la2024 > la2026, 'LA 2025/2026 3.09% payroll withholding is lower than 2024 graduated brackets');
+    assert.equal(getStateTaxRule('LA').withholdingRatePpm, 30_900);
+    assert.equal(getFederalTaxTable(2025).standardDeductionCents.single, 1_500_000);
+    assert.equal(getFederalTaxTable(2025).standardDeductionCents.married, 3_000_000);
+    assert.equal(getFederalTaxTable(2025).standardDeductionCents.head_of_household, 2_250_000);
+    assert.equal(getFederalTaxTable(2026).standardDeductionCents.single, 1_610_000);
+    assert.equal(getFederalTaxTable(2026).standardDeductionCents.married, 3_220_000);
+    assert.equal(getFederalTaxTable(2026).standardDeductionCents.head_of_household, 2_415_000);
     assert.equal(getStateTaxRule('la').withholdingPortal, 'Louisiana LaTAP');
     assert.throws(() => getStateTaxRule('ZZ'), PayrollError);
     assert.throws(() => getStateTaxRule('__proto__'), PayrollError);

@@ -18,7 +18,9 @@ const RESERVED_IDS: ReadonlySet<string> = new Set(['__proto__', 'constructor', '
 
 const PAY_TYPES: ReadonlySet<string> = new Set<PayType>(['salary', 'hourly']);
 const FREQUENCIES: ReadonlySet<string> = new Set<PayFrequency>(['weekly', 'biweekly', 'semimonthly', 'monthly']);
-const FILING_STATUSES: ReadonlySet<string> = new Set<FilingStatus>(['single', 'married', 'head_of_household']);
+const FILING_STATUSES: ReadonlySet<string> = new Set<FilingStatus>([
+  'single', 'married', 'head_of_household', 'married_filing_separately',
+]);
 
 /** Validates a record identifier (employee id, run id, period key). */
 export function parseId(raw: string, label: string): string {
@@ -96,10 +98,12 @@ export function parseRatePpm(raw: string, label: string): number {
 
 /** Validates decimal hours in [0, 1000] with at most 2 decimals. */
 export function parseHours(raw: string, label: string): number {
-  if (!DECIMAL_PATTERN.test(raw)) fail('INVALID_INPUT', `${label} must be a non-negative number of hours.`);
+  if (!/^\d+(\.\d{1,2})?$/.test(raw)) {
+    fail('INVALID_INPUT', `${label} must be a non-negative number of hours.`);
+  }
   const value = Number(raw);
-  if (!Number.isFinite(value) || value < 0 || value > MAX_HOURS) {
-    fail('INVALID_INPUT', `${label} must be between 0 and ${MAX_HOURS}.`);
+  if (!DECIMAL_PATTERN.test(raw) || !Number.isFinite(value) || value > MAX_HOURS) {
+    fail('INVALID_INPUT', `${label} must be between 0 and ${MAX_HOURS} hours.`);
   }
   return value;
 }

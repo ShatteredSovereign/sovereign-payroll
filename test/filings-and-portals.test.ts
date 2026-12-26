@@ -84,9 +84,13 @@ describe('portal-ready filing packets (EFW2, ICESA, NACHA, 941/940/W-2/1099-NEC,
       ],
     });
     const lines = splitCrlfRecords(efw2);
-    assert.equal(lines.length, 5);
-    assert.deepEqual(lines.map((l) => l.slice(0, 2)), ['RA', 'RE', 'RW', 'RT', 'RF']);
+    assert.equal(lines.length, 7);
+    assert.deepEqual(lines.map((l) => l.slice(0, 2)), ['RA', 'RE', 'RW', 'RS', 'RT', 'RV', 'RF']);
     for (const l of lines) assert.equal(l.length, 512);
+    assert.equal(lines[0]!.slice(37, 94).trim(), 'INFINITE SYSTEMS LLC');
+    assert.equal(lines[0]!.slice(216, 273).trim(), 'INFINITE SYSTEMS LLC');
+    assert.equal(lines[2]!.slice(187, 198), '00000400000');
+    assert.notEqual(lines[2]!.slice(185, 196), '00000400000');
     assert.throws(() => generateEfw2File({ taxYear: 2026, employer, employees: [] }), PayrollError);
     assert.throws(
       () =>
@@ -252,6 +256,7 @@ describe('portal-ready filing packets (EFW2, ICESA, NACHA, 941/940/W-2/1099-NEC,
 
     const laL1 = buildStateWithholdingSheet({ stateCode: 'LA', taxYear: 2026, quarter: 1, runs: [run] });
     assert.equal(laL1.portalName, 'Louisiana Taxpayer Access Point (LaTAP)');
+    assert.ok(laL1.lines.some((line) => line.formatted.includes(',')));
     const laL3 = buildLouisianaLaTapSheet({ taxYear: 2026, filingType: 'L-3', runs: [run] });
     assert.equal(laL3.dueDate, '2027-01-31');
 

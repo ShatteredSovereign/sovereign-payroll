@@ -5,13 +5,26 @@ import type { FilingStatus, PayFrequency, StateCode, TaxYear } from '../tax-tabl
 
 export type PayType = 'salary' | 'hourly';
 
-/** Year-to-date wage accumulators used for FICA, FUTA, and SUTA caps. */
+/** Year-to-date wage accumulators used for FICA, FUTA, SUTA, SDI, and benefit caps. */
 export interface EmployeeYtd {
   readonly grossCents: number;
   readonly ssWagesCents: number;
   readonly medicareWagesCents: number;
   readonly futaWagesCents: number;
   readonly sutaWagesCents: number;
+  readonly sdiWagesCents?: number;
+  readonly electiveDeferralCents?: number;
+  readonly hsaCents?: number;
+  readonly healthFsaCents?: number;
+  readonly dependentCareFsaCents?: number;
+}
+
+/** Local payroll-tax election (rates supplied by the employer; CPA REVIEW ITEM). */
+export interface LocalJurisdictionElection {
+  readonly code: string;
+  readonly kind: 'city' | 'county' | 'school' | 'occupational' | 'lst';
+  readonly employeeRatePpm?: number;
+  readonly flatPeriodCents?: number;
 }
 
 /** W-2 employee master record for payroll calculation and direct deposit. */
@@ -26,16 +39,29 @@ export interface EmployeeRecord {
   readonly filingStatus: FilingStatus;
   readonly stateCode: StateCode;
   readonly employerSutaRatePpm?: number;
+  readonly employerEmployeeCount?: number;
+  readonly ageYears?: number;
+  readonly hsaCoverage?: 'self' | 'family';
   /** Pre-tax deductions per pay period (cents). */
   readonly preTax401kCents?: number;
   readonly preTaxHsaCents?: number;
   readonly preTaxSection125Cents?: number;
+  readonly preTaxHealthFsaCents?: number;
+  readonly preTaxDependentCareFsaCents?: number;
   /** Post-tax deductions and garnishments per pay period (cents). */
   readonly postTaxDeductionCents?: number;
   readonly garnishmentCents?: number;
-  /** Additional flat withholding requested on W-4 / state form (cents). */
+  /** 2020+ Form W-4 elections. */
+  readonly w4Step2Checkbox?: boolean;
+  readonly w4Step3CreditsCents?: number;
+  readonly w4Step4aOtherIncomeCents?: number;
+  readonly w4Step4bDeductionsCents?: number;
   readonly extraFederalWithholdingCents?: number;
   readonly extraStateWithholdingCents?: number;
+  readonly federalExempt?: boolean;
+  readonly nonresidentAlien?: boolean;
+  readonly sdiExempt?: boolean;
+  readonly localJurisdictions?: readonly LocalJurisdictionElection[];
   /** Optional direct-deposit routing/account for NACHA generation. */
   readonly routingNumber?: string;
   readonly accountNumber?: string;
@@ -72,14 +98,17 @@ export interface PayStubTaxes {
   readonly employeeSsCents: number;
   readonly employeeMedicareCents: number;
   readonly additionalMedicareCents: number;
+  readonly employeeSdiPfmlCents: number;
   readonly employerSsCents: number;
   readonly employerMedicareCents: number;
   readonly employerFutaCents: number;
   readonly employerSutaCents: number;
+  readonly employerSdiPfmlCents: number;
   readonly ssTaxableWagesCents: number;
   readonly medicareTaxableWagesCents: number;
   readonly futaTaxableWagesCents: number;
   readonly sutaTaxableWagesCents: number;
+  readonly sdiTaxableWagesCents: number;
 }
 
 /** Calculated earnings, deductions, taxes, and net pay for one employee. */
@@ -94,6 +123,8 @@ export interface PayStub {
   readonly preTax401kCents: number;
   readonly preTaxHsaCents: number;
   readonly preTaxSection125Cents: number;
+  readonly preTaxHealthFsaCents: number;
+  readonly preTaxDependentCareFsaCents: number;
   readonly totalPreTaxCents: number;
   readonly taxes: PayStubTaxes;
   readonly totalEmployeeTaxesCents: number;
@@ -113,6 +144,8 @@ export interface PayRunTotals {
   readonly employerFicaCents: number;
   readonly employerFutaCents: number;
   readonly employerSutaCents: number;
+  readonly employeeSdiPfmlCents: number;
+  readonly employerSdiPfmlCents: number;
   readonly totalEmployeeTaxesCents: number;
   readonly totalEmployerTaxesCents: number;
   readonly totalPostTaxCents: number;

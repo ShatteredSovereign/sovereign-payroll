@@ -9,6 +9,7 @@ export {
   encodeCsv,
   escapeCsvCell,
   formatCents,
+  formatCentsGrouped,
   RATE_SCALE_PPM,
   sumCents,
 } from './money.ts';
