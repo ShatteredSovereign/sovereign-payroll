@@ -38,7 +38,10 @@
     "media/icon.png",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "!**/*.map",
+    "!**/*.tsbuildinfo"
   ],
   "engines": {
     "node": ">=22.12.0"
