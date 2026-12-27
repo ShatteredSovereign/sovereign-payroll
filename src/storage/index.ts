@@ -3,6 +3,7 @@ export {
   ensureSafeDir,
   readJsonOrNull,
   readRegularFileUtf8,
+  readRegularFileUtf8Bounded,
   resolveContainedPath,
   sha256RegularFile,
   writeFileAtomic,

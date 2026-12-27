@@ -136,6 +136,7 @@ describe('Flagship payroll UI: themes, Ctrl+K, runs, tax breakdown, filings prev
       assert.equal((await fetch(server.url, { method: 'HEAD' })).status, 200);
       const post = await fetch(server.url, { method: 'POST' });
       assert.equal(post.status, 405);
+      assert.ok((await (await fetch(server.url)).text()).includes('id="company-setup"'));
     } finally {
       await server.close();
       rmSync(join(dir, '..'), { recursive: true, force: true });

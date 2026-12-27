@@ -124,12 +124,12 @@ function federalTaxTable(stubs: readonly PayStub[]): string {
   return [
     '<table><thead><tr><th>Federal Component</th><th class="num">YTD</th></tr></thead><tbody>',
     taxLine('Federal income tax withheld', sumCents(stubs.map((s) => s.taxes.federalIncomeTaxCents))),
-    taxLine('Social Security — employee', eeSs),
-    taxLine('Social Security — employer', erSs),
-    taxLine('Medicare — employee', eeMed),
-    taxLine('Medicare — employer', erMed),
+    taxLine('Social Security, employee', eeSs),
+    taxLine('Social Security, employer', erSs),
+    taxLine('Medicare, employee', eeMed),
+    taxLine('Medicare, employer', erMed),
     taxLine('Additional Medicare (employee)', sumCents(stubs.map((s) => s.taxes.additionalMedicareCents))),
-    taxLine('FUTA — employer', sumCents(stubs.map((s) => s.taxes.employerFutaCents))),
+    taxLine('FUTA, employer', sumCents(stubs.map((s) => s.taxes.employerFutaCents))),
     taxLine('Total FICA (both sides)', eeSs + erSs + eeMed + erMed, 'emerald'),
     '</tbody></table>',
   ].join('');

@@ -87,6 +87,10 @@ describe('CPA remaining archive masking, isolation, and rollover findings', () =
     assert.equal(sensitiveKind('account_number'), 'bank');
     assert.equal(sensitiveKind('bank_account_number'), 'bank');
     assert.equal(sensitiveKind('acctNumber'), 'bank');
+    assert.equal(sensitiveKind('acct_no'), 'bank');
+    assert.equal(sensitiveKind('account_no'), 'bank');
+    assert.equal(sensitiveKind('acctNo'), 'bank');
+    assert.equal(sensitiveKind('accountNo'), 'bank');
     assert.equal(sensitiveKind('aba'), 'bank');
     assert.equal(sensitiveKind('tax_id'), 'ein');
     assert.equal(sensitiveKind('ein'), 'ein');
@@ -113,6 +117,8 @@ describe('CPA remaining archive masking, isolation, and rollover findings', () =
         account_number: RAW_ACCOUNT,
         bank_account_number: RAW_ACCOUNT_B,
         acctNumber: RAW_ACCOUNT,
+        acct_no: RAW_ACCOUNT,
+        account_no: RAW_ACCOUNT_B,
         aba: RAW_ROUTING,
         tax_id: RAW_EIN,
       })],
@@ -129,6 +135,12 @@ describe('CPA remaining archive masking, isolation, and rollover findings', () =
     const leakedAcct = structuredClone(archive);
     (leakedAcct.payrollFiles[0] as { employees: Record<string, string>[] }).employees[0]!['acctNumber'] = RAW_ACCOUNT;
     assert.throws(() => verifyClientPayrollArchive(leakedAcct), PayrollError);
+    const leakedAcctNo = structuredClone(archive);
+    (leakedAcctNo.payrollFiles[0] as { employees: Record<string, string>[] }).employees[0]!['acct_no'] = RAW_ACCOUNT;
+    assert.throws(() => verifyClientPayrollArchive(leakedAcctNo), PayrollError);
+    const leakedAccountNo = structuredClone(archive);
+    (leakedAccountNo.payrollFiles[0] as { employees: Record<string, string>[] }).employees[0]!['account_no'] = RAW_ACCOUNT_B;
+    assert.throws(() => verifyClientPayrollArchive(leakedAccountNo), PayrollError);
     const leakedAba = structuredClone(archive);
     (leakedAba.payrollFiles[0] as { employees: Record<string, string>[] }).employees[0]!['aba'] = RAW_ROUTING;
     assert.throws(() => verifyClientPayrollArchive(leakedAba), PayrollError);

@@ -17,6 +17,10 @@ interface JumpTarget {
 
 const JUMP_TARGETS: readonly JumpTarget[] = [
   { id: 'overview', label: 'Overview KPIs', keywords: 'gross net employees contractors remittances' },
+  { id: 'company-setup', label: 'Company Setup', keywords: 'legal name ein entity bank check' },
+  { id: 'employee-setup', label: 'Employee Setup', keywords: 'w-2 w4 csv import ssn' },
+  { id: 'contractor-setup', label: 'Contractor Setup', keywords: '1099 nec tin' },
+  { id: 'run-payroll', label: 'Run Payroll', keywords: 'hours bonus preview post export nacha gl' },
   { id: 'payroll-runs', label: 'Payroll Runs', keywords: 'pay run stubs register interactive' },
   { id: 'tax-breakdown', label: 'Withholding, FICA & State Tax Breakdown', keywords: 'federal withholding fica social security medicare louisiana la state suta futa' },
   { id: 'filings-preview', label: 'Form 941 / 940 / W-2 Summary Preview', keywords: '941 940 w-2 w-3 quarterly annual' },

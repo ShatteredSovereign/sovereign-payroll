@@ -7,8 +7,8 @@ const LAST4_KEY = /last4$/;
 const SSN_KEY = /(?:ssn|socialsecurity(?:number)?)$/;
 const EIN_KEY = /(?:ein|tin|taxid)$/;
 const ROUTING_KEY = /(?:aba|routing(?:number)?)$/;
-const ACCOUNT_KEY = /(?:bank|directdeposit)?accounts?(?:numbers?)?$/;
-const ACCT_KEY = /acct(?:numbers?)?$/;
+const ACCOUNT_KEY = /(?:bank|directdeposit)?accounts?(?:numbers?|no)?$/;
+const ACCT_KEY = /acct(?:numbers?|no)?$/;
 const STATE_ACCOUNT_KEY = /(?:stateemployer|suta|statewithholding|state)accounts?(?:numbers?)?$/;
 
 const SSN_KEYS: ReadonlySet<string> = new Set([
@@ -19,8 +19,8 @@ const EIN_KEYS: ReadonlySet<string> = new Set([
 ]);
 const BANK_KEYS: ReadonlySet<string> = new Set([
   'aba', 'routing', 'routingnumber', 'abaroutingnumber', 'bankroutingnumber',
-  'account', 'accountnumber', 'accountnumbers', 'bankaccountnumber', 'bankaccountnumbers',
-  'directdepositaccount', 'acct', 'acctnumber', 'acctnumbers',
+  'account', 'accountnumber', 'accountnumbers', 'accountno', 'bankaccountnumber', 'bankaccountnumbers',
+  'directdepositaccount', 'acct', 'acctnumber', 'acctnumbers', 'acctno',
 ]);
 const STATE_KEYS: ReadonlySet<string> = new Set([
   'stateemployeraccountnumber', 'sutaaccountnumber', 'statewithholdingaccountnumber', 'stateaccountnumber',

@@ -279,6 +279,7 @@ describe('spay employee add / list and spay run (CLI payroll workflow)', () => {
     assert.ok(lines.some((l) => l.startsWith('  spay employee add ')));
     assert.ok(lines.some((l) => l.startsWith('  spay employee list ')));
     assert.ok(lines.some((l) => l.startsWith('  spay run ')));
+    assert.ok(lines.some((l) => l.includes('spay ui --dir <path> [--host 127.0.0.1] [--port <num>] [--open]')));
     const bad = await cli(['employee', 'add', '--id', 'x']);
     assert.equal(bad.code, 2);
     assert.match(bad.err, /INVALID_INPUT: Missing required flag/);

@@ -2,10 +2,17 @@
 
 ## Unreleased
 
+### Added
+
+- Interactive local Web UI forms for Company Setup, Employee Setup (including CSV import), Contractor Setup, and Run Payroll with gross-to-net preview, posting, and pay stub / Form 941 / W-2 / NACHA / GL journal exports. Forms use CSRF tokens, same-origin checks, and HTML escaping. SSNs, TINs, EINs, and bank numbers stay masked on display and are never written into HTML attributes.
+- Shared workspace `entity-profile.json` (`sovereign.entity-profile.v1`) with bounded reads, fail-closed validation, and atomic writes so company identity entered in `sovereign-accounting` or another sibling module pre-fills payroll setup.
+- `spay ui --host` (default `127.0.0.1`, exit 2 for non-loopback), `--port`, and `--open` (cross-platform browser open, no-op in CI or headless sessions). The UI keeps running when stdin is closed. Unknown `spay ui` flags exit 2.
+
 ### Security
 
 - Client-binder archives now deep-mask every nested SSN, EIN, TIN, routing number, bank account, direct-deposit account, and state employer / SUTA / withholding account across payroll files, pay runs, filings, remittances, and contractor batches. Raw dashed SSNs and EINs under unknown fields are masked unless `includeSensitive` is explicitly requested. `verifyClientPayrollArchive` scans the entire archive JSON and fails closed if any unmasked identifier or account number remains.
 - Archive masking now normalizes field names (lowercase, strip `_` and `-`) so snake_case and alias keys such as `routing_number`, `account_number`, `acctNumber`, `aba`, `tax_id`, and `socialSecurityNumber` are treated as secrets. Numeric identifiers, arrays of sensitive values, and undashed 9-digit SSNs are masked, and `verifyClientPayrollArchive` rejects those same unmasked forms.
+- Archive masking and verification now treat normalized `acct_no` and `account_no` as bank account secrets.
 - Repeat YoY rollover now requires both `fileId` and `clientId` before returning an existing target file, and fails closed on a cross-client `fileId` collision or a rollover pointer that resolves to another client's file.
 - Repeat YoY rollover re-checks the stored link hash and the target file tax year before returning an existing rolled-over file, and fails closed on mismatch.
 

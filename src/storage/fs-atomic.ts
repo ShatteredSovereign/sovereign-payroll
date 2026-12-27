@@ -52,18 +52,40 @@ export function resolveContainedPath(rootDir: string, relPath: string): string {
 
 /** Reads a regular file safely, rejecting symlinks cross-platform (FM-031). */
 export function readRegularFileUtf8(filePath: string): string {
-  const st = lstatSync(filePath);
-  if (st.isSymbolicLink()) {
-    fail('SYMLINK_REJECTED', `Refusing to read symlink: ${filePath}`);
+  return readRegularFileUtf8Bounded(filePath, Number.MAX_SAFE_INTEGER);
+}
+
+function assertMaxBytes(maxBytes: number): void {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
+    fail('INVALID_INPUT', 'maxBytes must be a positive safe integer.');
   }
+}
+
+function assertWithinLimit(size: number, maxBytes: number): void {
+  if (size > maxBytes) fail('IO_ERROR', `File exceeds ${maxBytes} byte read limit.`);
+}
+
+function assertReadablePath(filePath: string, maxBytes: number): void {
+  const st = lstatSync(filePath);
+  if (st.isSymbolicLink()) fail('SYMLINK_REJECTED', `Refusing to read symlink: ${filePath}`);
+  assertWithinLimit(st.size, maxBytes);
+}
+
+function readOpenedUtf8(fd: number, filePath: string, maxBytes: number): string {
+  const fst = fstatSync(fd);
+  if (!fst.isFile()) fail('IO_ERROR', `Path is not a regular file: ${filePath}`);
+  assertWithinLimit(fst.size, maxBytes);
+  return readFileSync(fd, 'utf8');
+}
+
+/** Reads a regular file with a hard byte cap, rejecting symlinks and oversized files. */
+export function readRegularFileUtf8Bounded(filePath: string, maxBytes: number): string {
+  assertMaxBytes(maxBytes);
+  assertReadablePath(filePath, maxBytes);
   const flags = constants.O_RDONLY | (constants.O_NOFOLLOW || 0);
   const fd = openSync(filePath, flags);
   try {
-    const fst = fstatSync(fd);
-    if (!fst.isFile()) {
-      fail('IO_ERROR', `Path is not a regular file: ${filePath}`);
-    }
-    return readFileSync(fd, 'utf8');
+    return readOpenedUtf8(fd, filePath, maxBytes);
   } finally {
     closeSync(fd);
   }

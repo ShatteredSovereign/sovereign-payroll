@@ -27,6 +27,7 @@ export {
   maskSensitiveDigits,
   readJsonOrNull,
   readRegularFileUtf8,
+  readRegularFileUtf8Bounded,
   resolveContainedPath,
   resolveVaultKey,
   sha256RegularFile,
@@ -157,6 +158,14 @@ export {
   startPayrollUiServer,
   type PayrollUiServerHandle,
 } from './ui/index.ts';
+export {
+  ENTITY_PROFILE_FILENAME,
+  ENTITY_PROFILE_SCHEMA,
+  loadEntityProfile,
+  parseEntityProfile,
+  saveEntityProfile,
+  type EntityProfile,
+} from './profile/index.ts';
 export {
   CLIENT_ARCHIVE_SCHEMA,
   CLIENT_FILE_SCHEMA,

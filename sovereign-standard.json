@@ -1,4 +1,7 @@
 {
+  "security": {
+    "allowChildProcess": ["src/ui/open-browser.ts"]
+  },
   "quality": {
     "coreModules": [
       "src/core/errors.ts",
@@ -13,7 +16,8 @@
       "src/cli/main.ts",
       "src/cli/check-update.ts",
       "src/cli/update-notice.ts",
-      "src/cli/star-links.ts"
+      "src/cli/star-links.ts",
+      "src/cli/ui-command.ts"
     ]
   }
 }

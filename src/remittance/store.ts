@@ -68,21 +68,36 @@ function parseDecryptedSnapshot(rawJson: string): PayrollStoreSnapshot {
   return parsed;
 }
 
-function redactBankFields<T extends { readonly routingNumber?: string; readonly accountNumber?: string }>(rec: T): T {
-  const { routingNumber, accountNumber, ...rest } = rec;
-  const maskedRouting = maskSensitiveDigits(routingNumber);
-  const maskedAccount = maskSensitiveDigits(accountNumber);
+function redactBankFields<T extends { readonly routingNumber?: string; readonly accountNumber?: string; readonly ssn?: string; readonly tin?: string }>(rec: T): T {
+  const copy: Record<string, unknown> = { ...rec };
+  delete copy['ssn'];
+  delete copy['tin'];
+  delete copy['routingNumber'];
+  delete copy['accountNumber'];
+  const maskedRouting = maskSensitiveDigits(rec.routingNumber);
+  const maskedAccount = maskSensitiveDigits(rec.accountNumber);
   return {
-    ...rest,
+    ...copy,
     ...(maskedRouting !== undefined ? { routingNumber: maskedRouting } : {}),
     ...(maskedAccount !== undefined ? { accountNumber: maskedAccount } : {}),
   } as T;
 }
 
+function redactCompanyBank(snapshot: PayrollStoreSnapshot): PayrollStoreSnapshot {
+  const { bankRoutingNumber, bankAccountNumber, ...rest } = snapshot;
+  const maskedRouting = maskSensitiveDigits(bankRoutingNumber);
+  const maskedAccount = maskSensitiveDigits(bankAccountNumber);
+  return {
+    ...rest,
+    ...(maskedRouting !== undefined ? { bankRoutingNumber: maskedRouting } : {}),
+    ...(maskedAccount !== undefined ? { bankAccountNumber: maskedAccount } : {}),
+  };
+}
+
 /** Redacts raw banking routing and account numbers to last-4 only for safe API/UI display. */
 export function redactPayrollSnapshot(snapshot: PayrollStoreSnapshot): PayrollStoreSnapshot {
   return {
-    ...snapshot,
+    ...redactCompanyBank(snapshot),
     employees: snapshot.employees.map(redactBankFields),
     contractors: snapshot.contractors.map(redactBankFields),
   };
