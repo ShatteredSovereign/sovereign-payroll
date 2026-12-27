@@ -9,7 +9,7 @@
 - CLI: src/cli/bin.ts (spay)
 - Shared entity profile: src/profile/store.ts (entity-profile.json, sovereign.entity-profile.v1)
 - Offline license activation: src/support/license-store.ts (SOV1, embedded public key, license-activation.json)
-- Local UI: src/ui/server.ts (loopback only, interactive setup and license forms)
+- Local UI: src/ui/server.ts (loopback only, interactive setup, License & Updates, and EFTPS deposit packets)
 
 ## Docs
 - README.md

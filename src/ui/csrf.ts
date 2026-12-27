@@ -27,12 +27,17 @@ function originFromUrl(raw: string | undefined): string | undefined {
   }
 }
 
-/** True when Origin or Referer matches the bound loopback origin. */
+/**
+ * True when the request is same-origin with the bound loopback UI.
+ * Chrome form posts can send Origin: null; those are accepted only with a
+ * matching Referer or Sec-Fetch-Site: same-origin. CSRF tokens still apply.
+ */
 export function isSameOriginRequest(req: IncomingMessage, expectedOrigin: string): boolean {
   const origin = headerValue(req, 'origin');
-  if (origin !== undefined) return origin === expectedOrigin;
+  if (origin !== undefined && origin !== 'null') return origin === expectedOrigin;
   const refererOrigin = originFromUrl(headerValue(req, 'referer'));
-  return refererOrigin === expectedOrigin;
+  if (refererOrigin !== undefined) return refererOrigin === expectedOrigin;
+  return headerValue(req, 'sec-fetch-site') === 'same-origin';
 }
 
 /** Constant-time comparison of the submitted CSRF token. */

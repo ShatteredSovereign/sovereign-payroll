@@ -26,3 +26,11 @@ export {
   type PortalEntryLine,
   type PortalEntrySheet,
 } from './portal-sheets.ts';
+export {
+  buildEftpsRunDepositPacket,
+  EFTPS_TAX_TYPE_940,
+  EFTPS_TAX_TYPE_941,
+  monthlyDepositDueDate,
+  nextCalendarDay,
+  type EftpsRunDepositPacket,
+} from './eftps-deposit.ts';

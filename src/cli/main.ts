@@ -6,7 +6,7 @@ import { buildEftps941Sheet, buildLouisianaLaTapSheet } from '../filings/portal-
 import { loadPayrollStore, savePayrollStore } from '../remittance/store.ts';
 import type { TaxYear } from '../tax-tables/types.ts';
 import { handleUiCommand } from './ui-command.ts';
-import { checkForUpdate, type RegistryFetcher } from './check-update.ts';
+import { runCheckUpdateCommand, type RegistryFetcher } from './check-update.ts';
 import { ISSUES_URL, showStarLinks, STAR_LINKS_HELP, type TerminalFacts } from './star-links.ts';
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from './update-notice.ts';
 import { handleEmployeeCli, handleProfileCli, handleRunCli } from './employee-commands.ts';
@@ -59,19 +59,8 @@ function formatHelp(facts: TerminalFacts): string {
 }
 
 async function handleCheckUpdate(argv: readonly string[], io: CliIo): Promise<number> {
-  const result = await checkForUpdate({
-    packageName: 'sovereign-payroll',
-    currentVersion: CLI_VERSION,
-    ...(io.fetcher ? { fetcher: io.fetcher } : {}),
-  });
-  if (argv.includes('--json')) {
-    io.stdout(JSON.stringify(result, null, 2));
-  } else {
-    const suffix = result.latestVersion ? ` (latest: ${result.latestVersion})` : '';
-    io.stdout(`sovereign-payroll v${result.currentVersion}: ${result.status}${suffix}`);
-  }
-  const EXIT_ERR = 2;
-  return result.status === 'error' ? EXIT_ERR : 0;
+  if (io.fetcher !== undefined) return runCheckUpdateCommand(argv, io.stdout, CLI_VERSION, io.fetcher);
+  return runCheckUpdateCommand(argv, io.stdout, CLI_VERSION);
 }
 
 function handleInit(argv: readonly string[], io: CliIo): number {

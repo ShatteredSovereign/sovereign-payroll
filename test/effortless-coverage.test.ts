@@ -32,6 +32,14 @@ describe('effortless setup branch coverage', () => {
     assert.equal(isSameOriginRequest(badRef, 'http://127.0.0.1:9'), false);
     const none = { headers: {} } as unknown as IncomingMessage;
     assert.equal(isSameOriginRequest(none, 'http://127.0.0.1:9'), false);
+    const opaqueSame = { headers: { origin: 'null', 'sec-fetch-site': 'same-origin' } } as unknown as IncomingMessage;
+    assert.equal(isSameOriginRequest(opaqueSame, 'http://127.0.0.1:9'), true);
+    const opaqueCross = { headers: { origin: 'null', 'sec-fetch-site': 'cross-site' } } as unknown as IncomingMessage;
+    assert.equal(isSameOriginRequest(opaqueCross, 'http://127.0.0.1:9'), false);
+    const opaqueRef = { headers: { origin: 'null', referer: 'http://127.0.0.1:9/' } } as unknown as IncomingMessage;
+    assert.equal(isSameOriginRequest(opaqueRef, 'http://127.0.0.1:9'), true);
+    const evil = { headers: { origin: 'http://evil.example', 'sec-fetch-site': 'same-origin' } } as unknown as IncomingMessage;
+    assert.equal(isSameOriginRequest(evil, 'http://127.0.0.1:9'), false);
     assert.equal(csrfTokensMatch('abc', undefined), false);
     assert.equal(csrfTokensMatch('abc', 'abcd'), false);
     assert.equal(csrfTokensMatch('abc', 'abc'), true);

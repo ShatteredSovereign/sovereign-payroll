@@ -24,6 +24,8 @@ const JUMP_TARGETS: readonly JumpTarget[] = [
   { id: 'payroll-runs', label: 'Payroll Runs', keywords: 'pay run stubs register interactive' },
   { id: 'tax-breakdown', label: 'Withholding, FICA & State Tax Breakdown', keywords: 'federal withholding fica social security medicare louisiana la state suta futa' },
   { id: 'filings-preview', label: 'Form 941 / 940 / W-2 Summary Preview', keywords: '941 940 w-2 w-3 quarterly annual' },
+  { id: 'eftps-deposit', label: 'EFTPS Tax Deposit', keywords: 'eftps 94105 94005 federal deposit fica medicare' },
+  { id: 'license-updates', label: 'License & Updates', keywords: 'license sov1 activate updates check' },
   { id: 'remittances', label: 'Remittance Tracker', keywords: 'eftps latap portal ach reconciled' },
 ];
 

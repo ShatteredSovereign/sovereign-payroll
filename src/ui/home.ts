@@ -41,12 +41,16 @@ export function renderHome(runtime: HomeRuntime, view: PayrollUiView = {}): stri
   try {
     const profile = loadEntityProfile(runtime.workspaceRoot);
     return renderPayrollDashboardHtml(snap, {
-      csrfToken: runtime.csrfToken, profile, license, ...view,
+      csrfToken: runtime.csrfToken, profile, license,
+      ...(runtime.licensePublicKey === null ? {} : { licensePublicKey: runtime.licensePublicKey }),
+      ...view,
     });
   } catch (err) {
     const flash = err instanceof PayrollError ? redactProfileText(err.message) : 'Unable to read entity-profile.json.';
     return renderPayrollDashboardHtml(snap, {
-      csrfToken: runtime.csrfToken, profile: null, license, flash, ...view,
+      csrfToken: runtime.csrfToken, profile: null, license, flash,
+      ...(runtime.licensePublicKey === null ? {} : { licensePublicKey: runtime.licensePublicKey }),
+      ...view,
     });
   }
 }
