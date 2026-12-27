@@ -18,7 +18,7 @@ export async function runUiUpdateCheck(fetcher?: RegistryFetcher): Promise<Check
   const facts = findPackageFacts(dirname(fileURLToPath(import.meta.url)));
   return checkForUpdate({
     packageName: facts.name === 'unknown' ? 'sovereign-payroll' : facts.name,
-    currentVersion: facts.version === 'unknown' ? '0.2.0' : facts.version,
+    currentVersion: facts.version === 'unknown' ? '0.2.1' : facts.version,
     ...(fetcher !== undefined ? { fetcher } : {}),
   });
 }
