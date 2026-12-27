@@ -14,7 +14,7 @@ import {
   BILLING_HELP, handleLicenseCli, LICENSE_HELP, renderBillingCommand, renderSupportInfoCommand, SUPPORT_INFO_HELP,
 } from './support-info-cli.ts';
 
-export const CLI_VERSION = '0.1.0';
+export const CLI_VERSION = '0.2.0';
 
 
 /** Injected I/O streams and terminal facts for deterministic CLI execution. */
