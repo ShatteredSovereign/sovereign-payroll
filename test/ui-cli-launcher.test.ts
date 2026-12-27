@@ -82,8 +82,14 @@ describe('spay ui loopback launcher hardening', () => {
       assert.equal(home.status, 200);
       assert.ok((await home.text()).includes('Company Setup'));
       child.kill('SIGTERM');
-      const exitCode = await new Promise<number | null>((resolveExit) => child.on('exit', resolveExit));
-      assert.equal(exitCode, 0);
+      const exit = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolveExit) => {
+        child.on('exit', (code, signal) => resolveExit({ code, signal }));
+      });
+      if (process.platform === 'win32') {
+        assert.ok(exit.code === 0 || exit.code === null || exit.signal === 'SIGTERM');
+      } else {
+        assert.equal(exit.code, 0);
+      }
     } finally {
       if (!child.killed) child.kill('SIGKILL');
       rmSync(root, { recursive: true, force: true });
