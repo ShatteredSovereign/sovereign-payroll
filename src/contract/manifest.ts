@@ -19,7 +19,7 @@ export const PAYROLL_MODULE_MANIFEST: SovereignModuleManifest = {
   moduleContractTag: SOVEREIGN_PAYROLL_CONTRACT_TAG,
   id: SOVEREIGN_PAYROLL_MODULE_ID,
   name: 'Sovereign Payroll',
-  version: '0.2.0',
+  version: '0.2.1',
   description:
     'Standalone and bolt-in US payroll engine (2024-2026 Federal + 50-state + DC), portal filing packets (EFW2/ICESA/NACHA/LaTAP/EFTPS), and remittance GL reconciliation.',
   required: false,
