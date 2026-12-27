@@ -136,6 +136,7 @@ describe('effortless setup branch coverage', () => {
       });
       assert.equal(sparse.dba, '');
       assert.equal(sparse.fiscalYearEnd, '12-31');
+      assert.equal(sparse.entityType, 'smllc');
 
       const throwing = (() => { throw new Error('spawn failed'); }) as unknown as typeof import('node:child_process').spawn;
       assert.equal(openBrowserUrl('http://127.0.0.1/', { env: { DISPLAY: ':0' }, platform: 'linux', spawnFn: throwing }), false);

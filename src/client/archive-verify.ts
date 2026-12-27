@@ -8,6 +8,7 @@ import { containsRawTin } from './mask.ts';
 import {
   containsRawIdentifier,
   isUnmaskedNumericSecret,
+  isAccountMapKey,
   isUnmaskedSensitive,
   sensitiveKind,
 } from './sensitive.ts';
@@ -34,6 +35,21 @@ function walkLeafSecret(value: unknown, key: string | undefined): boolean {
   return typeof value === 'number';
 }
 
+function walkAccountMap(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  for (const mapped of Object.values(value as Record<string, unknown>)) {
+    if (typeof mapped === 'string' && mapped.length > 0 && !mapped.includes('*')) leakMessage();
+  }
+  return true;
+}
+
+function walkArchiveObject(value: Record<string, unknown>): void {
+  for (const [childKey, child] of Object.entries(value)) {
+    if (isAccountMapKey(childKey) && walkAccountMap(child)) continue;
+    walkArchiveSecrets(child, childKey);
+  }
+}
+
 function walkArchiveSecrets(value: unknown, key: string | undefined): void {
   if (walkLeafSecret(value, key)) return;
   if (Array.isArray(value)) {
@@ -41,9 +57,7 @@ function walkArchiveSecrets(value: unknown, key: string | undefined): void {
     return;
   }
   if (typeof value !== 'object' || value === null) return;
-  for (const [childKey, child] of Object.entries(value as Record<string, unknown>)) {
-    walkArchiveSecrets(child, childKey);
-  }
+  walkArchiveObject(value as Record<string, unknown>);
 }
 
 function requireSchema(rec: Record<string, unknown>): void {

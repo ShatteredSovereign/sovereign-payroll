@@ -9,8 +9,10 @@ import { handleUiCommand } from './ui-command.ts';
 import { checkForUpdate, type RegistryFetcher } from './check-update.ts';
 import { ISSUES_URL, showStarLinks, STAR_LINKS_HELP, type TerminalFacts } from './star-links.ts';
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from './update-notice.ts';
-import { handleEmployeeCli, handleRunCli } from './employee-commands.ts';
-import { BILLING_HELP, renderBillingCommand, renderSupportInfoCommand, SUPPORT_INFO_HELP } from './support-info-cli.ts';
+import { handleEmployeeCli, handleProfileCli, handleRunCli } from './employee-commands.ts';
+import {
+  BILLING_HELP, handleLicenseCli, LICENSE_HELP, renderBillingCommand, renderSupportInfoCommand, SUPPORT_INFO_HELP,
+} from './support-info-cli.ts';
 
 export const CLI_VERSION = '0.1.0';
 
@@ -43,10 +45,12 @@ function formatHelp(facts: TerminalFacts): string {
     '  spay employee list --dir <path> [--json]',
     '  spay run --dir <path> --run-id <id> --pay-date <YYYY-MM-DD> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> [--employee <id>] [--hours <id>=<h>] [--overtime <id>=<h>] [--supplemental-cents <id>=<cents>] [--period-key <key>] [--dry-run]',
     '  spay status --dir <path> [--json]',
+    '  spay profile --dir <path> [--json]',
     '  spay packets --dir <path> [--quarter 1|2|3|4] [--json]',
     '  spay manifest [--json]',
-    '  spay ui --dir <path> [--host 127.0.0.1] [--port <num>] [--open]',
+    '  spay ui --dir <path> [--host 127.0.0.1] [--port <num>] [--open] [--public-key-file <path>]',
     '  spay check-update [--json]',
+    LICENSE_HELP,
     SUPPORT_INFO_HELP,
     BILLING_HELP,
     '  spay feedback',
@@ -131,8 +135,10 @@ const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, CommandHan
   ['--billing', (argv, io) => { io.stdout(`${renderBillingCommand(argv.slice(1), { appSlug: 'payroll', taxPackVersion: '2026.1' })}\n`); return 0; }],
   ['init', handleInit],
   ['status', handleStatus],
+  ['profile', (argv, io) => handleProfileCli(argv, io)],
   ['packets', handlePackets],
   ['ui', handleUi],
+  ['license', (argv, io) => handleLicenseCli(argv, { stdout: io.stdout, stderr: io.stderr, env: io.facts.env })],
   ['employee', (argv, io) => handleEmployeeCli(argv.slice(1), io)],
   ['run', (argv, io) => handleRunCli(argv.slice(1), io)],
 ]);

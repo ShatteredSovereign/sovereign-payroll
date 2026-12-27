@@ -189,7 +189,7 @@ describe('interactive local payroll UI forms', () => {
       legalName: 'Prefill Co',
       dba: 'Prefill',
       ein: '987654321',
-      entityType: 's_corporation',
+      entityType: 's_corp',
       fiscalYearEnd: '06-30',
       accountingBasis: 'accrual',
       state: 'TX',

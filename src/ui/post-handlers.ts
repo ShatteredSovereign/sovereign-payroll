@@ -2,13 +2,14 @@
  * CSRF-protected POST handlers for local UI setup and payroll runs.
  */
 import { PayrollError } from '../core/errors.ts';
+import { redactProfileText } from '../profile/mask.ts';
 import type { PayRunResult } from '../engine/types.ts';
 import { loadPayrollStore, upsertContractor, upsertEmployee } from '../remittance/store.ts';
 import type { VaultKeyOptions } from '../storage/vault-key.ts';
 import { saveCompanySetup } from './company-save.ts';
 import { parseEmployeeCsv } from './csv-import.ts';
-import { parseContractorForm, parseEmployeeForm } from './form-parse.ts';
-import { formField } from './http-util.ts';
+import { formField, parseContractorForm, parseEmployeeForm } from './form-parse.ts';
+import { activateUiLicense } from './license-form.ts';
 import { postPayRunFromForm, previewPayRunFromForm } from './payroll-actions.ts';
 
 /** Result of a validated UI POST: redirect, preview HTML, or an error status. */
@@ -26,10 +27,11 @@ interface UiPostOptions {
   readonly workspaceRoot: string;
   readonly form: ReadonlyMap<string, string>;
   readonly vault: VaultKeyOptions;
+  readonly licensePublicKey?: string | null;
 }
 
 function failResult(err: unknown): UiPostResult {
-  const message = err instanceof PayrollError ? err.message : 'Request failed.';
+  const message = err instanceof PayrollError ? redactProfileText(err.message) : 'Request failed.';
   return { status: 400, error: message };
 }
 
@@ -78,6 +80,10 @@ const POST_HANDLERS: ReadonlyMap<string, (options: UiPostOptions) => UiPostResul
   ['/payroll/post', (options) => {
     postPayRunFromForm(options.payrollDataDir, options.form, options.vault);
     return redirectOk('/#payroll-runs');
+  }],
+  ['/license/activate', (options) => {
+    activateUiLicense(options.payrollDataDir, formField(options.form, 'licenseKey'), options.licensePublicKey);
+    return redirectOk('/#license-activation');
   }],
 ]);
 
