@@ -222,6 +222,26 @@ export function renderFilingsPreviewPanel(snap: PayrollStoreSnapshot): string {
   ].join('');
 }
 
+function kpi(label: string, value: string, sub: string, accent = false): string {
+  const cls = accent ? 'card kpi-gold' : 'card';
+  return '<div class="' + cls + '"><div class="kpi-label">' + escapeHtml(label) + '</div><div class="kpi-val">' + escapeHtml(value) + '</div><div class="kpi-sub">' + escapeHtml(sub) + '</div></div>';
+}
+
+/** Overview KPI cards for employees, contractors, YTD gross, and remittances. */
+export function renderOverviewPanel(snap: PayrollStoreSnapshot): string {
+  const totalGross = sumCents(snap.payRuns.map((r) => r.totals.grossPayCents));
+  const totalNet = sumCents(snap.payRuns.map((r) => r.totals.totalNetPayCents));
+  const totalRemitted = sumCents(snap.remittances.map((r) => r.paidAmountCents));
+  return [
+    '<section class="grid" id="overview">',
+    kpi('W-2 Employees', String(snap.employees.length), String(snap.payRuns.length) + ' pay runs recorded'),
+    kpi('1099-NEC Contractors', String(snap.contractors.length), String(snap.contractorBatches.length) + ' payment batches'),
+    kpi('YTD Gross Payroll', usd(totalGross), 'Net pay ' + usd(totalNet), true),
+    kpi('Portal Remittances', usd(totalRemitted), String(snap.remittances.length) + ' recorded filings'),
+    '</section>',
+  ].join('');
+}
+
 /** Remittance tracker rows (direct employer portal filing, zero fund custody). */
 export function renderRemittancesPanel(snap: PayrollStoreSnapshot): string {
   const rows = snap.remittances.length === 0

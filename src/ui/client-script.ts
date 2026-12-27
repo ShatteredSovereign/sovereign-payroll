@@ -206,6 +206,14 @@ export const PAYROLL_INTERACTIONS_SCRIPT = `(function () {
   }
   wirePicker('.run-pick', '.run-detail', 'data-run-index');
   wirePicker('.quarter-pick', '.quarter-detail', 'data-quarter');
+  wirePicker('.eftps-pick', '.eftps-detail', 'data-run-index');
+  Array.prototype.slice.call(document.querySelectorAll('.eftps-print')).forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.body.classList.add('print-eftps');
+      window.print();
+      document.body.classList.remove('print-eftps');
+    });
+  });
 })();`;
 
 export const PAYROLL_EXTRA_CSS = [
@@ -221,4 +229,5 @@ export const PAYROLL_EXTRA_CSS = [
   '.run-emp{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;padding:8px 0;border-bottom:1px solid var(--border);}',
   '.flash{padding:10px 12px;border:1px solid var(--danger);border-radius:8px;margin-bottom:12px;}',
   '.export-row a{color:var(--gold);}',
+  '@media print{header.topbar,.sov-support-info,.sov-license-billing,#cmd-palette,#tour-card,.picker,form{display:none!important;} .eftps-detail[hidden]{display:none!important;} body.print-eftps main > :not(#eftps-deposit){display:none!important;}}',
 ].join('\n');

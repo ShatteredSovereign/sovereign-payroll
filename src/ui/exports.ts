@@ -2,6 +2,7 @@
  * Local UI export packets: pay stubs, Form 941, W-2, NACHA, and GL journals.
  */
 import { fail } from '../core/errors.ts';
+import { buildEftpsRunDepositPacket } from '../filings/eftps-deposit.ts';
 import { generateNachaFile, type NachaDepositEntry } from '../filings/nacha.ts';
 import { buildForm941Workpaper, buildW2W3Workpaper } from '../filings/workpapers.ts';
 import { buildPayRunAccrualJournal } from '../remittance/gl-reconcile.ts';
@@ -88,6 +89,13 @@ export function exportNacha(payrollDataDir: string, runId: string, vault: VaultK
     entries: nachaEntries(snap, runId),
   });
   return { filename: `nacha-${run.runId}.ach`, contentType: 'text/plain; charset=utf-8', body };
+}
+
+/** Builds an EFTPS federal tax deposit packet for one recorded run. */
+export function exportEftpsPacket(payrollDataDir: string, runId: string, vault: VaultKeyOptions): ExportPacket {
+  const snap = loadPayrollStore(payrollDataDir, vault);
+  findRun(snap, runId);
+  return jsonPacket(`eftps-deposit-${runId}.json`, buildEftpsRunDepositPacket(snap.payRuns, runId));
 }
 
 /** Builds a sovereign.gl-journal.v1 accrual packet for sovereign-accounting. */

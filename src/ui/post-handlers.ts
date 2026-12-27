@@ -83,7 +83,7 @@ const POST_HANDLERS: ReadonlyMap<string, (options: UiPostOptions) => UiPostResul
   }],
   ['/license/activate', (options) => {
     activateUiLicense(options.payrollDataDir, formField(options.form, 'licenseKey'), options.licensePublicKey);
-    return redirectOk('/#license-activation');
+    return redirectOk('/#license-updates');
   }],
 ]);
 

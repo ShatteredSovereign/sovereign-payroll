@@ -4,6 +4,10 @@
 
 ### Added
 
+- Local browser UI **License & Updates** panel: PII-free license status (tier, licensed modules, updates window / perpetual fallback), the embedded production Ed25519 verification key, CSRF-protected SOV1 activation that rejects malformed keys, and a strictly user-initiated **Check for Updates** action with zero background phone-home.
+- Local browser UI **EFTPS Tax Deposit** section: per-run federal deposit liability (income tax withheld, employee + employer Social Security and Medicare, total EFTPS amount), deposit schedule and due date, IRS tax type codes `94105` / `94005`, and Print / Download EFTPS Deposit Packet.
+- Local UI form posts accept Chrome `Origin: null` only when `Referer` or `Sec-Fetch-Site: same-origin` proves the request came from the loopback dashboard; CSRF tokens remain required. Referrer-Policy is `same-origin` so same-origin posts keep a usable Origin.
+
 - Interactive local Web UI forms for Company Setup, Employee Setup (including CSV import), Contractor Setup, and Run Payroll with gross-to-net preview, posting, and pay stub / Form 941 / W-2 / NACHA / GL journal exports. Forms use CSRF tokens, same-origin checks, and HTML escaping. SSNs, TINs, EINs, and bank numbers stay masked on display and are never written into HTML attributes.
 - Shared workspace `entity-profile.json` (`sovereign.entity-profile.v1`) with bounded reads, fail-closed validation, and atomic writes so company identity entered in `sovereign-accounting` or another sibling module pre-fills payroll setup.
 - Canonical cross-suite `sovereign.entity-profile.v1` reader/writer: `schema`/`schemaVersion`, `legalName`/`entityName`, object or string `address`, normalized `entityType`, EIN/TIN `XX-XXXXXXX`, `stateRegistrations`, and additive preservation of unknown sibling keys (`clientId`, `salesTax`, `fixedAssets`, `workpapers`). `spay profile [--json]` and `GET /api/entity-profile` emit masked identifiers only.

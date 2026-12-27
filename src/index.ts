@@ -102,6 +102,10 @@ export {
 export {
   build1099NecWorkpaper,
   buildEftps941Sheet,
+  buildEftpsRunDepositPacket,
+  monthlyDepositDueDate,
+  nextCalendarDay,
+  type EftpsRunDepositPacket,
   buildForm940Workpaper,
   buildForm941Workpaper,
   buildLouisianaLaTapSheet,

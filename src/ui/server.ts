@@ -6,6 +6,7 @@ import { PAYROLL_MODULE_MANIFEST } from '../contract/manifest.ts';
 import { resolveWorkspaceRoot } from '../profile/store.ts';
 import { loadPayrollStore, redactPayrollSnapshot } from '../remittance/store.ts';
 import type { VaultKeyOptions } from '../storage/vault-key.ts';
+import { handleBuyerGet, handleBuyerUpdatePost, type BuyerRuntime } from './buyer-routes.ts';
 import {
   csrfTokensMatch,
   createCsrfToken,
@@ -14,7 +15,7 @@ import {
   normalizeLoopbackHost,
 } from './csrf.ts';
 import { handleExportGet } from './export-route.ts';
-import { readUiEntityProfile, readUiLicenseStatus, renderHome, resolveUiLicensePublicKey } from './home.ts';
+import { readUiEntityProfile, renderHome, resolveUiLicensePublicKey } from './home.ts';
 import { formField, parseFormBody, readRequestBody, sendHtml, sendJson, sendRedirect } from './http-util.ts';
 import { handleUiPost } from './post-handlers.ts';
 
@@ -38,6 +39,7 @@ interface UiRuntime {
   readonly vault: VaultKeyOptions;
   readonly csrfToken: string;
   readonly licensePublicKey: string | null;
+  readonly updateFetcher?: BuyerRuntime['updateFetcher'];
   origin: string;
 }
 
@@ -65,6 +67,10 @@ async function handlePost(runtime: UiRuntime, req: IncomingMessage, res: ServerR
     sendJson(res, HTTP_FORBIDDEN, { error: 'Invalid CSRF token' });
     return;
   }
+  if (path === '/updates/check') {
+    await handleBuyerUpdatePost(runtime, res);
+    return;
+  }
   const result = handleUiPost({
     path, payrollDataDir: runtime.payrollDataDir, workspaceRoot: runtime.workspaceRoot, form, vault: runtime.vault,
     licensePublicKey: runtime.licensePublicKey,
@@ -78,12 +84,6 @@ async function handlePost(runtime: UiRuntime, req: IncomingMessage, res: ServerR
     return;
   }
   sendHtml(res, result.status, renderHome(runtime, { flash: result.error ?? 'Request failed.' }));
-}
-
-function handleLicenseRead(runtime: UiRuntime, res: ServerResponse, path: string): boolean {
-  if (path !== '/api/license') return false;
-  sendJson(res, HTTP_OK, readUiLicenseStatus(runtime));
-  return true;
 }
 
 function handleApiRead(runtime: UiRuntime, res: ServerResponse, path: string): boolean {
@@ -104,12 +104,13 @@ function handleApiRead(runtime: UiRuntime, res: ServerResponse, path: string): b
     sendJson(res, HTTP_OK, readUiEntityProfile(runtime.workspaceRoot));
     return true;
   }
-  return handleLicenseRead(runtime, res, path);
+  return false;
 }
 
 function handleRead(runtime: UiRuntime, res: ServerResponse, url: URL): void {
   const path = url.pathname;
   if (handleApiRead(runtime, res, path)) return;
+  if (handleBuyerGet(runtime, res, url)) return;
   if (handleExportGet({ path, query: url.searchParams, payrollDataDir: runtime.payrollDataDir, vault: runtime.vault }, res)) return;
   if (path === '/') {
     sendHtml(res, HTTP_OK, renderHome(runtime));
@@ -120,7 +121,7 @@ function handleRead(runtime: UiRuntime, res: ServerResponse, url: URL): void {
 
 const WRITE_PATHS: ReadonlySet<string> = new Set([
   '/setup/company', '/setup/employee', '/setup/employee/import', '/setup/contractor',
-  '/payroll/preview', '/payroll/post', '/license/activate',
+  '/payroll/preview', '/payroll/post', '/license/activate', '/updates/check',
 ]);
 
 async function handleRequest(runtime: UiRuntime, req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -144,6 +145,7 @@ function createUiRuntime(options: {
   payrollDataDir: string;
   workspaceRoot?: string;
   licensePublicKey?: string;
+  updateFetcher?: BuyerRuntime['updateFetcher'];
 } & VaultKeyOptions): UiRuntime {
   return {
     payrollDataDir: options.payrollDataDir,
@@ -151,6 +153,7 @@ function createUiRuntime(options: {
     vault: pickVaultOptions(options),
     csrfToken: createCsrfToken(),
     licensePublicKey: resolveUiLicensePublicKey(options.licensePublicKey),
+    ...(options.updateFetcher !== undefined ? { updateFetcher: options.updateFetcher } : {}),
     origin: 'http://127.0.0.1',
   };
 }
@@ -188,6 +191,7 @@ export async function startPayrollUiServer(options: {
   host?: string;
   port?: number;
   licensePublicKey?: string;
+  updateFetcher?: BuyerRuntime['updateFetcher'];
 } & VaultKeyOptions): Promise<PayrollUiServerHandle> {
   const host = normalizeLoopbackHost(options.host ?? '127.0.0.1');
   const runtime = createUiRuntime(options);

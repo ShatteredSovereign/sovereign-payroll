@@ -7,7 +7,13 @@ import type { PayrollStoreSnapshot } from '../remittance/types.ts';
 import { escapeHtml } from './brand.ts';
 import { checkInput, csrfField, displayBank, displayEin, displaySsn, displayTin, secretInput, selectInput, textInput } from './form-fields.ts';
 
-export { renderLicenseForm, type ActiveLicenseStatus } from './license-form.ts';
+export {
+  communityLicenseStatus,
+  EMBEDDED_LICENSE_PUBLIC_KEY,
+  renderLicenseForm,
+  type ActiveLicenseStatus,
+  type CheckUpdateResult,
+} from './license-form.ts';
 
 const ENTITY_OPTIONS: readonly (readonly [string, string])[] = [
   ['smllc', 'Single-member LLC'], ['llc_multi', 'Multi-member LLC'], ['s_corp', 'S corporation'],
