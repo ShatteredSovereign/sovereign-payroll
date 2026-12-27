@@ -9,8 +9,9 @@
 5. **`src/filings/`**: Fixed-width `EFW2` (512-byte, SSA Pub 42-007 positions), `ICESA` (275-byte) + SUTA CSV, `NACHA` ACH (94-char), Form 941/940/W-2/W-3/1099-NEC workpapers, and EFTPS/LaTAP/50-state Portal Entry Sheets.
 6. **`src/remittance/`**: Non-destructive JSON store (`store.ts`) and balanced double-entry `sovereign.gl-journal.v1` accrual & remittance clearing reconciliation (`gl-reconcile.ts`).
 7. **`src/client/`**: Multi-year client-file catalog, `clientId` / `engagementId` queries, idempotent YoY rollover, lossless additive schema migration, and SHA-256 masked `sovereign.payroll.client-archive.v1` binder export/verify.
-8. **`src/profile/`**: Shared workspace `entity-profile.json` (`sovereign.entity-profile.v1`) with bounded reads, fail-closed validation, and atomic writes.
-9. **`src/ui/`** & **`src/cli/`**: Standalone local HTTP UI (loopback only, 4-pointed crown emblem) with CSRF-protected setup and payroll forms, plus `spay` CLI with zero-telemetry `check-update`, >90-day offline hint, and interactive Star/Feedback links.
+8. **`src/profile/`**: Shared workspace `entity-profile.json` (`sovereign.entity-profile.v1`) with 64 KiB bounded reads, fail-closed validation, additive unknown-field preservation, and atomic writes.
+9. **`src/support/`**: Offline Ed25519 `SOV1` verification, embedded production public key with file/env override, SKU gating, and tamper-evident `license-activation.json` that re-verifies on every read and never returns email or the raw key.
+10. **`src/ui/`** & **`src/cli/`**: Standalone local HTTP UI (loopback only, 4-pointed crown emblem) with CSRF-protected setup, payroll, and license-activation forms, plus `spay` CLI with `license status` / `license activate`, zero-telemetry `check-update`, >90-day offline hint, and interactive Star/Feedback links.
 
 ## Invariants
 

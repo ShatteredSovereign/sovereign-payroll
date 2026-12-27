@@ -4,12 +4,13 @@
 import { resolvePayrollDataDir } from '../contract/manifest.ts';
 import { fail, PayrollError } from '../core/errors.ts';
 import { resolveWorkspaceRoot } from '../profile/store.ts';
+import { resolveLicensePublicKey } from '../support/license-public-key.ts';
 import { openBrowserUrl } from '../ui/open-browser.ts';
 import { startPayrollUiServer } from '../ui/server.ts';
 import { flagValue, parseFlags, type FlagSpec } from './payroll-flags.ts';
 
 const UI_SPEC: FlagSpec = {
-  valueFlags: new Set(['--dir', '--host', '--port']),
+  valueFlags: new Set(['--dir', '--host', '--port', '--public-key-file']),
   repeatableFlags: new Set(),
   booleanFlags: new Set(['--open']),
 };
@@ -48,20 +49,31 @@ export interface UiCommandIo {
   readonly stderr: (text: string) => void;
 }
 
+function uiLicensePublicKey(parsed: ReturnType<typeof parseFlags>): string | null {
+  return resolveLicensePublicKey(
+    flagValue(parsed, '--public-key-file'),
+    process.env['SOVEREIGN_LICENSE_PUBLIC_KEY'],
+  );
+}
+
+async function startUiFromFlags(parsed: ReturnType<typeof parseFlags>): Promise<{ url: string; close: () => Promise<void> }> {
+  const dir = flagValue(parsed, '--dir') ?? process.cwd();
+  const payrollDataDir = resolvePayrollDataDir(null, dir);
+  const licensePublicKey = uiLicensePublicKey(parsed);
+  return startPayrollUiServer({
+    payrollDataDir,
+    workspaceRoot: resolveWorkspaceRoot(payrollDataDir),
+    host: flagValue(parsed, '--host') ?? '127.0.0.1',
+    port: parsePort(flagValue(parsed, '--port')),
+    ...(licensePublicKey === null ? {} : { licensePublicKey }),
+  });
+}
+
 /** Starts the local UI and blocks until SIGINT/SIGTERM. */
 export async function handleUiCommand(argv: readonly string[], io: UiCommandIo): Promise<number> {
   try {
     const parsed = parseFlags(argv, UI_SPEC);
-    const dir = flagValue(parsed, '--dir') ?? process.cwd();
-    const payrollDataDir = resolvePayrollDataDir(null, dir);
-    const host = flagValue(parsed, '--host') ?? '127.0.0.1';
-    const port = parsePort(flagValue(parsed, '--port'));
-    const server = await startPayrollUiServer({
-      payrollDataDir,
-      workspaceRoot: resolveWorkspaceRoot(payrollDataDir),
-      host,
-      port,
-    });
+    const server = await startUiFromFlags(parsed);
     io.stdout(`Sovereign Payroll UI running at ${server.url}`);
     if (parsed.flags.has('--open')) {
       openBrowserUrl(server.url, { env: process.env, platform: process.platform });

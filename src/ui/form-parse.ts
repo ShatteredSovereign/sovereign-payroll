@@ -15,6 +15,8 @@ import {
 } from '../cli/payroll-validate.ts';
 import { formField } from './http-util.ts';
 
+export { formField };
+
 const SSN_DIGITS = /^\d{9}$/;
 const ROUTING_DIGITS = /^\d{9}$/;
 const ACCOUNT_DIGITS = /^\d{4,17}$/;

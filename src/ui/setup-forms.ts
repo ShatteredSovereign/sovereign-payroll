@@ -7,9 +7,12 @@ import type { PayrollStoreSnapshot } from '../remittance/types.ts';
 import { escapeHtml } from './brand.ts';
 import { checkInput, csrfField, displayBank, displayEin, displaySsn, displayTin, secretInput, selectInput, textInput } from './form-fields.ts';
 
+export { renderLicenseForm, type ActiveLicenseStatus } from './license-form.ts';
+
 const ENTITY_OPTIONS: readonly (readonly [string, string])[] = [
-  ['llc', 'LLC'], ['s_corporation', 'S corporation'], ['corporation', 'C corporation'],
-  ['partnership', 'Partnership'], ['sole_proprietorship', 'Sole proprietorship'], ['nonprofit', 'Nonprofit'],
+  ['smllc', 'Single-member LLC'], ['llc_multi', 'Multi-member LLC'], ['s_corp', 'S corporation'],
+  ['c_corp', 'C corporation'], ['partnership', 'Partnership'], ['sole_prop', 'Sole proprietorship'],
+  ['nonprofit', 'Nonprofit'], ['trust', 'Trust'], ['individual', 'Individual'],
 ];
 const FREQ_OPTIONS: readonly (readonly [string, string])[] = [
   ['weekly', 'Weekly'], ['biweekly', 'Biweekly'], ['semimonthly', 'Semimonthly'], ['monthly', 'Monthly'],
@@ -31,10 +34,10 @@ function fromProfile(profile: EntityProfile | null, key: keyof EntityProfile): s
 
 function companyIdentityFields(snap: PayrollStoreSnapshot, profile: EntityProfile | null): string {
   return [
-    textInput('legalName', 'Legal name', pick(fromProfile(profile, 'legalName'), snap.companyName), 'required maxlength="120"'),
-    textInput('dba', 'DBA', pick(fromProfile(profile, 'dba'), snap.dba ?? ''), 'maxlength="120"'),
+    textInput('legalName', 'Legal name', pick(fromProfile(profile, 'legalName'), snap.companyName), 'required maxlength="200"'),
+    textInput('dba', 'DBA', pick(fromProfile(profile, 'dbaName'), snap.dba ?? ''), 'maxlength="200"'),
     secretInput('ein', 'EIN', displayEin(fromProfile(profile, 'ein') ?? snap.ein)),
-    selectInput('entityType', 'Entity type', pick(fromProfile(profile, 'entityType'), snap.entityType ?? 'llc'), ENTITY_OPTIONS),
+    selectInput('entityType', 'Entity type', pick(fromProfile(profile, 'entityType'), snap.entityType ?? 'smllc'), ENTITY_OPTIONS),
     textInput('state', 'State', pick(fromProfile(profile, 'state'), snap.stateCode ?? ''), 'maxlength="2" required'),
     ...identityExtras(profile),
   ].join('');
@@ -42,16 +45,16 @@ function companyIdentityFields(snap: PayrollStoreSnapshot, profile: EntityProfil
 
 function identityExtras(profile: EntityProfile | null): string[] {
   const parish = profile === null ? '' : profile.parish;
-  const address = profile === null ? '' : profile.address;
+  const address = profile === null ? '' : profile.addressText;
   const industry = profile === null ? '' : profile.industry;
   const yearEnd = profile === null ? '12-31' : profile.fiscalYearEnd;
-  const basis = profile === null ? 'cash' : profile.accountingBasis;
+  const basis = profile === null ? 'accrual' : profile.accountingMethod;
   return [
     textInput('parish', 'Parish / county', parish, 'maxlength="80"'),
     textInput('address', 'Address', address, 'maxlength="240"'),
     textInput('industry', 'Industry', industry, 'maxlength="80"'),
     textInput('fiscalYearEnd', 'Fiscal year end (MM-DD)', yearEnd, 'maxlength="5"'),
-    selectInput('accountingBasis', 'Accounting basis', basis, [['cash', 'Cash'], ['accrual', 'Accrual']]),
+    selectInput('accountingBasis', 'Accounting basis', basis, [['cash', 'Cash'], ['accrual', 'Accrual'], ['hybrid', 'Hybrid']]),
   ];
 }
 

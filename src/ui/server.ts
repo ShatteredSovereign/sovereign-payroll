@@ -3,10 +3,9 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { PAYROLL_MODULE_MANIFEST } from '../contract/manifest.ts';
-import { loadEntityProfile, resolveWorkspaceRoot } from '../profile/store.ts';
+import { resolveWorkspaceRoot } from '../profile/store.ts';
 import { loadPayrollStore, redactPayrollSnapshot } from '../remittance/store.ts';
 import type { VaultKeyOptions } from '../storage/vault-key.ts';
-import { PayrollError } from '../core/errors.ts';
 import {
   csrfTokensMatch,
   createCsrfToken,
@@ -15,9 +14,9 @@ import {
   normalizeLoopbackHost,
 } from './csrf.ts';
 import { handleExportGet } from './export-route.ts';
+import { readUiEntityProfile, readUiLicenseStatus, renderHome, resolveUiLicensePublicKey } from './home.ts';
 import { formField, parseFormBody, readRequestBody, sendHtml, sendJson, sendRedirect } from './http-util.ts';
 import { handleUiPost } from './post-handlers.ts';
-import { renderPayrollDashboardHtml, type PayrollUiView } from './render.ts';
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -38,6 +37,7 @@ interface UiRuntime {
   readonly workspaceRoot: string;
   readonly vault: VaultKeyOptions;
   readonly csrfToken: string;
+  readonly licensePublicKey: string | null;
   origin: string;
 }
 
@@ -48,17 +48,6 @@ function pickVaultOptions(options: VaultKeyOptions): VaultKeyOptions {
     ...(options.requireExplicitKey !== undefined ? { requireExplicitKey: options.requireExplicitKey } : {}),
     ...(options.env !== undefined ? { env: options.env } : {}),
   };
-}
-
-function renderHome(runtime: UiRuntime, view: PayrollUiView = {}): string {
-  const snap = redactPayrollSnapshot(loadPayrollStore(runtime.payrollDataDir, runtime.vault));
-  try {
-    const profile = loadEntityProfile(runtime.workspaceRoot);
-    return renderPayrollDashboardHtml(snap, { csrfToken: runtime.csrfToken, profile, ...view });
-  } catch (err) {
-    const flash = err instanceof PayrollError ? err.message : 'Unable to read entity-profile.json.';
-    return renderPayrollDashboardHtml(snap, { csrfToken: runtime.csrfToken, profile: null, flash, ...view });
-  }
 }
 
 function isReadMethod(method: string | undefined): boolean {
@@ -78,6 +67,7 @@ async function handlePost(runtime: UiRuntime, req: IncomingMessage, res: ServerR
   }
   const result = handleUiPost({
     path, payrollDataDir: runtime.payrollDataDir, workspaceRoot: runtime.workspaceRoot, form, vault: runtime.vault,
+    licensePublicKey: runtime.licensePublicKey,
   });
   if (result.redirect !== undefined) {
     sendRedirect(res, result.redirect);
@@ -90,21 +80,36 @@ async function handlePost(runtime: UiRuntime, req: IncomingMessage, res: ServerR
   sendHtml(res, result.status, renderHome(runtime, { flash: result.error ?? 'Request failed.' }));
 }
 
-function handleRead(runtime: UiRuntime, res: ServerResponse, url: URL): void {
-  const path = url.pathname;
+function handleLicenseRead(runtime: UiRuntime, res: ServerResponse, path: string): boolean {
+  if (path !== '/api/license') return false;
+  sendJson(res, HTTP_OK, readUiLicenseStatus(runtime));
+  return true;
+}
+
+function handleApiRead(runtime: UiRuntime, res: ServerResponse, path: string): boolean {
   if (path === '/api/health') {
     sendJson(res, HTTP_OK, { ok: true, contract: PAYROLL_MODULE_MANIFEST.moduleContractTag });
-    return;
+    return true;
   }
   if (path === '/api/manifest') {
     sendJson(res, HTTP_OK, PAYROLL_MODULE_MANIFEST);
-    return;
+    return true;
   }
   if (path === '/api/store') {
     const redacted = redactPayrollSnapshot(loadPayrollStore(runtime.payrollDataDir, runtime.vault));
     sendJson(res, HTTP_OK, { ...redacted, ...(redacted.ein !== undefined ? { ein: `**-***${redacted.ein.slice(-4)}` } : {}) });
-    return;
+    return true;
   }
+  if (path === '/api/entity-profile') {
+    sendJson(res, HTTP_OK, readUiEntityProfile(runtime.workspaceRoot));
+    return true;
+  }
+  return handleLicenseRead(runtime, res, path);
+}
+
+function handleRead(runtime: UiRuntime, res: ServerResponse, url: URL): void {
+  const path = url.pathname;
+  if (handleApiRead(runtime, res, path)) return;
   if (handleExportGet({ path, query: url.searchParams, payrollDataDir: runtime.payrollDataDir, vault: runtime.vault }, res)) return;
   if (path === '/') {
     sendHtml(res, HTTP_OK, renderHome(runtime));
@@ -114,7 +119,8 @@ function handleRead(runtime: UiRuntime, res: ServerResponse, url: URL): void {
 }
 
 const WRITE_PATHS: ReadonlySet<string> = new Set([
-  '/setup/company', '/setup/employee', '/setup/employee/import', '/setup/contractor', '/payroll/preview', '/payroll/post',
+  '/setup/company', '/setup/employee', '/setup/employee/import', '/setup/contractor',
+  '/payroll/preview', '/payroll/post', '/license/activate',
 ]);
 
 async function handleRequest(runtime: UiRuntime, req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -137,12 +143,14 @@ async function handleRequest(runtime: UiRuntime, req: IncomingMessage, res: Serv
 function createUiRuntime(options: {
   payrollDataDir: string;
   workspaceRoot?: string;
+  licensePublicKey?: string;
 } & VaultKeyOptions): UiRuntime {
   return {
     payrollDataDir: options.payrollDataDir,
     workspaceRoot: options.workspaceRoot ?? resolveWorkspaceRoot(options.payrollDataDir),
     vault: pickVaultOptions(options),
     csrfToken: createCsrfToken(),
+    licensePublicKey: resolveUiLicensePublicKey(options.licensePublicKey),
     origin: 'http://127.0.0.1',
   };
 }
@@ -179,6 +187,7 @@ export async function startPayrollUiServer(options: {
   workspaceRoot?: string;
   host?: string;
   port?: number;
+  licensePublicKey?: string;
 } & VaultKeyOptions): Promise<PayrollUiServerHandle> {
   const host = normalizeLoopbackHost(options.host ?? '127.0.0.1');
   const runtime = createUiRuntime(options);

@@ -52,3 +52,4 @@ export function isSupportInfoRequest(argv: readonly string[]): boolean {
 }
 
 export { BILLING_HELP, renderBillingCommand } from './billing-cli.ts';
+export { handleLicenseCli, LICENSE_HELP } from './license-command.ts';

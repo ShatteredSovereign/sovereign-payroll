@@ -9,33 +9,85 @@ export const ENTITY_PROFILE_SCHEMA = 'sovereign.entity-profile.v1';
 /** Filename of the shared workspace entity profile. */
 export const ENTITY_PROFILE_FILENAME = 'entity-profile.json';
 
-/** Hard cap for entity-profile.json reads (bytes). */
-export const ENTITY_PROFILE_MAX_BYTES = 16_384;
+/** Hard cap for entity-profile.json reads (64 KiB). */
+export const ENTITY_PROFILE_MAX_BYTES = 65_536;
 
-/** Allowed legal entity types for the shared profile. */
+/** Canonical legal entity types, plus `estate` as a passthrough token. */
 export type EntityType =
-  | 'sole_proprietorship'
+  | 'sole_prop'
+  | 'smllc'
   | 'partnership'
-  | 'llc'
-  | 'corporation'
-  | 's_corporation'
-  | 'nonprofit';
+  | 's_corp'
+  | 'c_corp'
+  | 'llc_multi'
+  | 'nonprofit'
+  | 'trust'
+  | 'individual'
+  | 'estate';
 
-/** Cash or accrual books basis recorded on the shared profile. */
-export type AccountingBasis = 'cash' | 'accrual';
+/** Cash, accrual, or hybrid books basis recorded on the shared profile. */
+export type AccountingMethod = 'cash' | 'accrual' | 'hybrid';
+
+/** Canonical postal address object. */
+export interface EntityProfileAddress {
+  readonly line1: string;
+  readonly line2?: string;
+  readonly city: string;
+  readonly state: string;
+  readonly postalCode: string;
+  readonly country?: string;
+}
+
+/** One state registration row on the shared profile. */
+export interface StateRegistration {
+  readonly state: string;
+  readonly accountType: string;
+  readonly accountNumber: string;
+  readonly effectiveDate?: string;
+}
 
 /** Shared workspace identity used to pre-fill Sovereign suite modules. */
 export interface EntityProfile {
   readonly schemaVersion: typeof ENTITY_PROFILE_SCHEMA;
   readonly legalName: string;
+  readonly dbaName: string;
   readonly dba: string;
+  readonly companyId: string;
+  readonly clientId: string;
   readonly ein: string;
-  readonly entityType: EntityType;
+  readonly tin: string;
+  readonly entityType: EntityType | '';
+  readonly entityTypeRaw: string;
   readonly fiscalYearEnd: string;
-  readonly accountingBasis: AccountingBasis;
+  readonly accountingMethod: AccountingMethod;
+  readonly accountingBasis: AccountingMethod;
   readonly state: string;
   readonly parish: string;
-  readonly address: string;
+  readonly address: string | EntityProfileAddress;
+  readonly addressText: string;
   readonly industry: string;
+  readonly taxYear: number | undefined;
+  readonly stateRegistrations: readonly StateRegistration[];
   readonly updatedAt: string;
+  readonly disk: Readonly<Record<string, unknown>>;
+}
+
+/** Display-safe entity profile with identifiers masked. */
+export interface MaskedEntityProfile {
+  readonly schemaVersion: typeof ENTITY_PROFILE_SCHEMA;
+  readonly legalName: string;
+  readonly dbaName: string;
+  readonly companyId: string;
+  readonly clientId: string;
+  readonly ein: string;
+  readonly tin: string;
+  readonly entityType: string;
+  readonly fiscalYearEnd: string;
+  readonly accountingMethod: AccountingMethod;
+  readonly state: string;
+  readonly address: string | EntityProfileAddress;
+  readonly taxYear: number | undefined;
+  readonly stateRegistrations: readonly StateRegistration[];
+  readonly payrollAccountIds: Readonly<Record<string, string>>;
+  readonly stateTaxIds: Readonly<Record<string, string>>;
 }

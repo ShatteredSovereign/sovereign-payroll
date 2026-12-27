@@ -5,7 +5,7 @@
 import { maskSensitiveDigits } from '../storage/vault-crypto.ts';
 import { deepCopySafe } from './copy.ts';
 import { maskEin, maskSsn } from './mask.ts';
-import { rawIdentifierKind, sensitiveKind, type SensitiveKind } from './sensitive.ts';
+import { isAccountMapKey, rawIdentifierKind, sensitiveKind, type SensitiveKind } from './sensitive.ts';
 
 const BLOCKED_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -50,11 +50,28 @@ function applyTinFallbacks(rec: Record<string, unknown>): void {
   }
 }
 
+function maskAccountMap(value: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(value)) {
+    if (!Object.hasOwn(value, key) || BLOCKED_KEYS.has(key)) continue;
+    const item = value[key];
+    out[key] = typeof item === 'string' ? (maskSensitiveDigits(item) ?? '****') : deepMaskValue(item, key, false);
+  }
+  return out;
+}
+
+function maskChild(key: string, child: unknown, includeSensitive: boolean): unknown {
+  if (isAccountMapKey(key) && typeof child === 'object' && child !== null && !Array.isArray(child)) {
+    return maskAccountMap(child as Record<string, unknown>);
+  }
+  return deepMaskValue(child, key, includeSensitive);
+}
+
 function maskObject(value: Record<string, unknown>, includeSensitive: boolean): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(value)) {
     if (!Object.hasOwn(value, key) || BLOCKED_KEYS.has(key)) continue;
-    out[key] = deepMaskValue(value[key], key, includeSensitive);
+    out[key] = maskChild(key, value[key], includeSensitive);
   }
   if (!includeSensitive) applyTinFallbacks(out);
   return out;

@@ -162,6 +162,7 @@ export {
   ENTITY_PROFILE_FILENAME,
   ENTITY_PROFILE_SCHEMA,
   loadEntityProfile,
+  maskEntityProfile,
   parseEntityProfile,
   saveEntityProfile,
   type EntityProfile,
@@ -186,3 +187,20 @@ export {
   type RolloverClientPayrollYearInput,
   type RolloverClientPayrollYearResult,
 } from './client/index.ts';
+export {
+  activateLicenseKey,
+  getActiveLicenseStatus,
+  licenseKeyFingerprint,
+  type ActiveLicenseStatus,
+} from './support/license-store.ts';
+export {
+  EMBEDDED_LICENSE_PUBLIC_KEY,
+  resolveLicensePublicKey,
+} from './support/license-public-key.ts';
+export {
+  payrollGateFailure,
+  readVerifiedLicenseMeta,
+  skuCoversPayroll,
+  updateWindowThrough,
+} from './support/product-entitlement.ts';
+export { verifyLicenseEntitlement } from './support/licensing.ts';

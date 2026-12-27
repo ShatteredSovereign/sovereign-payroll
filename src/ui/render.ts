@@ -16,7 +16,13 @@ import {
   usd,
 } from './panels.ts';
 import { renderRunPayrollForm } from './run-forms.ts';
-import { renderCompanyForm, renderContractorForm, renderEmployeeForm } from './setup-forms.ts';
+import {
+  renderCompanyForm,
+  renderContractorForm,
+  renderEmployeeForm,
+  renderLicenseForm,
+  type ActiveLicenseStatus,
+} from './setup-forms.ts';
 
 /** Optional interactive view state for CSRF forms, preview, and flash errors. */
 export interface PayrollUiView {
@@ -25,6 +31,7 @@ export interface PayrollUiView {
   readonly preview?: PayRunResult | null;
   readonly form?: ReadonlyMap<string, string>;
   readonly flash?: string;
+  readonly license?: ActiveLicenseStatus;
 }
 
 function kpi(label: string, value: string, sub: string, accent = false): string {
@@ -57,6 +64,7 @@ function renderSetup(snap: PayrollStoreSnapshot, view: PayrollUiView): string {
     renderEmployeeForm(snap, csrf),
     renderContractorForm(snap, csrf),
     renderRunPayrollForm(snap, csrf, view.preview ?? null, view.form),
+    ...(view.license === undefined ? [] : [renderLicenseForm(view.license, csrf)]),
   ].join('');
 }
 

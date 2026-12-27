@@ -61,11 +61,15 @@ node dist/cli/bin.js packets --dir ./my-company --quarter 1
 
 # Launch local-only Web UI (127.0.0.1)
 node dist/cli/bin.js ui --dir ./my-company --port 4175 --open
+
+# Activate a SOV1 license offline (embedded production public key)
+node dist/cli/bin.js license activate '<SOV1-key>' --dir ./my-company
+node dist/cli/bin.js license status --dir ./my-company --json
 ```
 
 The local Web UI uses the Sovereign Flagship Design System: Dark Obsidian by default with a Crisp Paper-Light toggle remembered in this browser, the original 4-pointed Sovereign Crown emblem, Ctrl+K quick jump, an interactive pay-run inspector, withholding / FICA / state tax breakdown, Form 941 / 940 / W-2 summary previews, and a replayable onboarding tutorial (Replay Tutorial in the header).
 
-A business owner or CPA can complete setup in the browser with no CLI commands: Company Setup (reads and writes shared `entity-profile.json`), Employee Setup with masked SSN and CSV import, Contractor Setup, and Run Payroll with gross-to-net preview, posting, and exports for pay stubs, Form 941, W-2, NACHA, and the `sovereign.gl-journal.v1` journal. `spay ui` accepts `--host` (loopback only), `--port`, and `--open`.
+A business owner or CPA can complete setup in the browser with no CLI commands: Company Setup (reads and writes shared `entity-profile.json`), Employee Setup with masked SSN and CSV import, Contractor Setup, Run Payroll with gross-to-net preview, posting, and exports for pay stubs, Form 941, W-2, NACHA, and the `sovereign.gl-journal.v1` journal, plus License Activation. `spay ui` accepts `--host` (loopback only), `--port`, `--open`, and `--public-key-file`. License status reports a key fingerprint only; email and the raw SOV1 key never appear in CLI, UI, or API output. After the 2-year update window, the perpetual offline fallback stays active.
 
 ## Zero Telemetry & Manual Updates
 

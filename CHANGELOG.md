@@ -6,7 +6,9 @@
 
 - Interactive local Web UI forms for Company Setup, Employee Setup (including CSV import), Contractor Setup, and Run Payroll with gross-to-net preview, posting, and pay stub / Form 941 / W-2 / NACHA / GL journal exports. Forms use CSRF tokens, same-origin checks, and HTML escaping. SSNs, TINs, EINs, and bank numbers stay masked on display and are never written into HTML attributes.
 - Shared workspace `entity-profile.json` (`sovereign.entity-profile.v1`) with bounded reads, fail-closed validation, and atomic writes so company identity entered in `sovereign-accounting` or another sibling module pre-fills payroll setup.
+- Canonical cross-suite `sovereign.entity-profile.v1` reader/writer: `schema`/`schemaVersion`, `legalName`/`entityName`, object or string `address`, normalized `entityType`, EIN/TIN `XX-XXXXXXX`, `stateRegistrations`, and additive preservation of unknown sibling keys (`clientId`, `salesTax`, `fixedAssets`, `workpapers`). `spay profile [--json]` and `GET /api/entity-profile` emit masked identifiers only.
 - `spay ui --host` (default `127.0.0.1`, exit 2 for non-loopback), `--port`, and `--open` (cross-platform browser open, no-op in CI or headless sessions). The UI keeps running when stdin is closed. Unknown `spay ui` flags exit 2.
+- Zero-config offline Ed25519 `SOV1` license activation: embedded Infinite Systems LLC production public key, `spay license status` / `spay license activate <key>`, PII-free tamper-evident `license-activation.json` (fingerprint only in CLI/UI/API output), 2-year update window with perpetual offline fallback, and a CSRF-protected activation form in `spay ui`. `--public-key-file` and `SOVEREIGN_LICENSE_PUBLIC_KEY` override the embedded key for tests and operators.
 
 ### Security
 

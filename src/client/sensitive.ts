@@ -24,7 +24,14 @@ const BANK_KEYS: ReadonlySet<string> = new Set([
 ]);
 const STATE_KEYS: ReadonlySet<string> = new Set([
   'stateemployeraccountnumber', 'sutaaccountnumber', 'statewithholdingaccountnumber', 'stateaccountnumber',
+  'registrationid',
 ]);
+const ACCOUNT_MAP_KEYS: ReadonlySet<string> = new Set(['payrollaccountids', 'statetaxids']);
+
+/** True when a field is a map of state account numbers that must be masked. */
+export function isAccountMapKey(key: string): boolean {
+  return ACCOUNT_MAP_KEYS.has(normalizeSensitiveKey(key));
+}
 
 const RAW_SSN = /^\d{3}-\d{2}-\d{4}$/;
 const RAW_SSN_UNDASHED = /^\d{9}$/;

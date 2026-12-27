@@ -192,3 +192,6 @@ export function handleEmployeeCli(argv: readonly string[], io: PayrollCommandIo)
 export function handleRunCli(argv: readonly string[], io: PayrollCommandIo): number {
   return runGuarded(() => runPayPeriodCommand(argv, io), io);
 }
+
+/** Handles `spay profile` with fail-closed identifier masking. */
+export { handleProfileCli } from './profile-command.ts';
