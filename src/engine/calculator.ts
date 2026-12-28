@@ -68,6 +68,7 @@ function buildPayStub(options: {
   const earnings = computeEarningsCents(emp, entry);
   const grossPayCents = earnings.regularPayCents + earnings.overtimePayCents + earnings.supplementalPayCents;
   const ded = extractDeductions(emp, taxYear);
+  const sCorpHealthInsuranceCents = periodSCorpHealthCents(emp);
   const taxes = computeEmployeeTaxes({
     employee: emp,
     taxYear,
@@ -78,6 +79,7 @@ function buildPayStub(options: {
     preTaxSection125Cents: ded.preTaxSection125Cents,
     preTaxHealthFsaCents: ded.preTaxHealthFsaCents,
     preTaxDependentCareFsaCents: ded.preTaxDependentCareFsaCents,
+    sCorpHealthInsuranceCents,
     ...(options.futaOverrides !== undefined ? { futaCreditReductionOverridesPpm: options.futaOverrides } : {}),
   });
   const totalEmployeeTaxesCents = employeeTaxTotal(taxes);
@@ -88,7 +90,7 @@ function buildPayStub(options: {
   if (netPayCents < 0) {
     fail('CONSERVATION_VIOLATION', `Negative net pay for employee ${emp.id}: ${netPayCents} cents.`);
   }
-  return withScorpHealth(emp, {
+  return withScorpHealth({
     employeeId: emp.id,
     fullName: emp.fullName,
     stateCode: emp.stateCode,
@@ -99,11 +101,10 @@ function buildPayStub(options: {
     totalEmployeeTaxesCents,
     totalEmployerTaxesCents,
     netPayCents,
-  });
+  }, sCorpHealthInsuranceCents);
 }
 
-function withScorpHealth(emp: EmployeeRecord, stub: PayStub): PayStub {
-  const sCorpHealthInsuranceCents = periodSCorpHealthCents(emp);
+function withScorpHealth(stub: PayStub, sCorpHealthInsuranceCents: number): PayStub {
   return {
     ...stub,
     sCorpHealthInsuranceCents,

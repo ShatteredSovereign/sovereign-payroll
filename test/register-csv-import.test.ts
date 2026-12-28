@@ -60,6 +60,15 @@ describe('native snake_case payroll register CSV import', () => {
     assert.equal(canonicalRegisterHeader('FIT'), 'federalIncomeTax');
     assert.equal(canonicalRegisterHeader('gross_pay_cents'), 'grossPayCents');
     assert.equal(canonicalRegisterHeader('\uFEFFemployee_id'), 'employeeId');
+    assert.equal(canonicalRegisterHeader('gross_cash_wages'), 'grossPay');
+    assert.equal(canonicalRegisterHeader('gross_cash_pay'), 'grossPay');
+    assert.equal(canonicalRegisterHeader('cash_wages'), 'grossPay');
+    assert.equal(canonicalRegisterHeader('gross_earnings'), 'grossPay');
+    assert.equal(canonicalRegisterHeader('health_insurance_2pct_shareholder'), 'sCorpHealthInsurance');
+    assert.equal(canonicalRegisterHeader('federal_income_tax_withheld'), 'federalIncomeTax');
+    assert.equal(canonicalRegisterHeader('employee_social_security'), 'employeeSs');
+    assert.equal(canonicalRegisterHeader('employer_social_security'), 'employerSs');
+    assert.equal(canonicalRegisterHeader('futa_tax'), 'employerFuta');
     assert.equal(canonicalRegisterHeader('Notes'), 'Notes');
     assert.throws(() => canonicalRegisterHeader(''), PayrollError);
     assert.throws(() => canonicalRegisterHeader('__proto__'), PayrollError);
@@ -289,4 +298,98 @@ describe('native snake_case payroll register CSV import', () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it('imports the real corpus snake_case headers and preserves annual FIT', async () => {
+    const headers = [
+      'pay_date', 'employee_id', 'employee_name', 'tin', 'role', 'gross_cash_wages',
+      'health_insurance_2pct_shareholder', 'federal_income_tax_withheld', 'employee_social_security',
+      'employee_medicare', 'net_pay', 'employer_social_security', 'employer_medicare', 'futa_tax',
+    ];
+    for (const header of headers) {
+      assert.doesNotThrow(() => canonicalRegisterHeader(header));
+    }
+    const monthEnds = ['31', '28', '31', '30', '31', '30', '31', '31', '30', '31', '30', '31'];
+    const officerFit = 49_617;
+    const staffFit = 20_233;
+    const rows = monthEnds.flatMap((day, idx) => {
+      const payDate = `2026-${String(idx + 1).padStart(2, '0')}-${day}`;
+      const officerFuta = futaTaxCents(500_000, idx, 500_000);
+      const staffFuta = futaTaxCents(320_000, idx, 320_000);
+      return [
+        corpusRow({
+          payDate, employeeId: 'E001', name: 'Olive Officer', tin: '1111', role: 'officer',
+          gross: 500_000, health: 60_000, fit: officerFit, ss: 31_000, medicare: 7_250, futa: officerFuta,
+        }),
+        corpusRow({
+          payDate, employeeId: 'E002', name: 'Sam Staff', tin: '2222', role: 'staff',
+          gross: 320_000, health: 0, fit: staffFit, ss: 19_840, medicare: 4_640, futa: staffFuta,
+        }),
+      ];
+    });
+    const csv = [headers.join(','), ...rows].join('\n');
+    const root = mkdtempSync(join(tmpdir(), 'spay-corpus-'));
+    try {
+      assert.equal((await cli(['init', '--dir', root, '--company', 'Corpus Co', '--year', '2026'])).code, 0);
+      assert.equal((await cli([
+        'employee', 'add', '--dir', root, '--id', 'E001', '--name', 'Olive Officer', '--ssn-last4', '1111',
+        '--pay-type', 'salary', '--rate-cents', '6000000', '--frequency', 'monthly', '--filing-status', 'single',
+        '--state', 'TX', '--gt-2pct-shareholder', '--s-corp-health-cents', '60000',
+      ])).code, 0);
+      assert.equal((await cli([
+        'employee', 'add', '--dir', root, '--id', 'E002', '--name', 'Sam Staff', '--ssn-last4', '2222',
+        '--pay-type', 'salary', '--rate-cents', '3840000', '--frequency', 'monthly', '--filing-status', 'single',
+        '--state', 'TX',
+      ])).code, 0);
+      const csvPath = join(root, 'corpus-register.csv');
+      writeFileSync(csvPath, csv);
+      const imported = await cli(['payroll', 'import-register', '--dir', root, '--file', csvPath, '--json']);
+      assert.equal(imported.code, 0, imported.err);
+      const body = JSON.parse(imported.out) as {
+        runs: { runId: string; stubs: { employeeId: string; taxes: { federalIncomeTaxCents: number }; sCorpHealthInsuranceCents?: number }[] }[];
+      };
+      assert.equal(body.runs.length, 12);
+      const annualFit = body.runs.reduce(
+        (sum, run) => sum + run.stubs.reduce((inner, stub) => inner + stub.taxes.federalIncomeTaxCents, 0),
+        0,
+      );
+      assert.equal(annualFit, 12 * (officerFit + staffFit));
+      assert.equal(body.runs[0]?.stubs.find((stub) => stub.employeeId === 'E001')?.sCorpHealthInsuranceCents, 60_000);
+      const snap = loadPayrollStore(resolvePayrollDataDir(null, root));
+      assert.equal(snap.payRuns.length, 12);
+      assert.equal(
+        snap.payRuns.reduce((sum, run) => sum + run.totals.federalIncomeTaxCents, 0),
+        838_200,
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
+
+function futaTaxCents(monthlyWages: number, monthIndex: number, wageBaseChunk: number): number {
+  const ytdBefore = wageBaseChunk * monthIndex;
+  const taxable = Math.max(0, Math.min(monthlyWages, 700_000 - ytdBefore));
+  return Number((BigInt(taxable) * 6n + 500n) / 1_000n);
+}
+
+function corpusRow(row: {
+  readonly payDate: string;
+  readonly employeeId: string;
+  readonly name: string;
+  readonly tin: string;
+  readonly role: string;
+  readonly gross: number;
+  readonly health: number;
+  readonly fit: number;
+  readonly ss: number;
+  readonly medicare: number;
+  readonly futa: number;
+}): string {
+  const net = row.gross - row.fit - row.ss - row.medicare;
+  const dollars = (cents: number): string => (cents / 100).toFixed(2);
+  return [
+    row.payDate, row.employeeId, row.name, row.tin, row.role, dollars(row.gross), dollars(row.health),
+    dollars(row.fit), dollars(row.ss), dollars(row.medicare), dollars(net), dollars(row.ss),
+    dollars(row.medicare), dollars(row.futa),
+  ].join(',');
+}

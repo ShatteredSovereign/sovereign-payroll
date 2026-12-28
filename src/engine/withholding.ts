@@ -49,10 +49,13 @@ function computeIncomeTaxes(options: {
   regularPlusOtCents: number;
   supplementalCents: number;
   fitPreTaxCents: number;
+  sCorpHealthInsuranceCents: number;
   fedTable: FederalTaxTable;
 }): { federalIncomeTaxCents: number; stateIncomeTaxCents: number } {
   const { employee, periods, fedTable } = options;
-  const regularFitWages = Math.max(0, options.regularPlusOtCents - options.fitPreTaxCents);
+  // Notice 2008-1 / Pub 15-B: >2% shareholder health is FIT/SIT wages, not FICA/FUTA.
+  const incomeTaxWages = options.regularPlusOtCents + options.sCorpHealthInsuranceCents;
+  const regularFitWages = Math.max(0, incomeTaxWages - options.fitPreTaxCents);
   const federalIncomeTaxCents = employee.federalExempt === true
     ? 0
     : computePeriodFederalWithholdingCents({
@@ -64,7 +67,7 @@ function computeIncomeTaxes(options: {
       election: w4FromEmployee(employee),
     }) + applyRatePpm(options.supplementalCents, SUPPLEMENTAL_FED_RATE_PPM);
 
-  const stateTaxable = Math.max(0, options.regularPlusOtCents + options.supplementalCents - options.fitPreTaxCents);
+  const stateTaxable = Math.max(0, incomeTaxWages + options.supplementalCents - options.fitPreTaxCents);
   const stateIncomeTaxCents = computePeriodStateTaxCents({
     periodTaxableWagesCents: stateTaxable,
     stateCode: employee.stateCode,
@@ -173,6 +176,7 @@ export function computeEmployeeTaxes(options: {
   preTaxSection125Cents: number;
   preTaxHealthFsaCents?: number;
   preTaxDependentCareFsaCents?: number;
+  sCorpHealthInsuranceCents?: number;
   futaCreditReductionOverridesPpm?: Readonly<Record<string, number>>;
 }): PayStubTaxes {
   const fedTable = getFederalTaxTable(options.taxYear);
@@ -188,7 +192,7 @@ export function computeEmployeeTaxes(options: {
   const income = computeIncomeTaxes({
     employee: options.employee, taxYear: options.taxYear, periods,
     regularPlusOtCents: options.regularPlusOtCents, supplementalCents: options.supplementalCents,
-    fitPreTaxCents, fedTable,
+    fitPreTaxCents, sCorpHealthInsuranceCents: options.sCorpHealthInsuranceCents ?? 0, fedTable,
   });
   const payroll = computeFicaAndUnemployment({
     employee: options.employee,
