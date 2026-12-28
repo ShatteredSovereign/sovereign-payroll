@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- Payroll register CSV import now maps real-world corpus headers such as `gross_cash_wages`, `gross_cash_pay`, `cash_wages`, `gross_earnings`, `health_insurance_2pct_shareholder`, `federal_income_tax_withheld`, `employee_social_security`, `employer_social_security`, and `futa_tax`.
+- Computed federal (and state) income-tax withholding now includes IRS Notice 2008-1 / Pub 15-B >2% S-corporation shareholder health insurance in taxable wages, while FICA and FUTA stay on cash wages. Historical register import still preserves the actual withheld amounts.
+
 ### Added
 
 - IRS Notice 2008-1 >2% S-corporation shareholder health insurance (`isGreaterThan2PercentShareholder`, per-period or annual cents). Amounts flow to W-2 Box 1 and Box 14 (`S-Corp Health`) and stay out of Box 3, Box 5, and FUTA wages. CLI: `employee add --gt-2pct-shareholder`, `run`, and `w2`.

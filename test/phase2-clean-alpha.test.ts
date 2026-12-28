@@ -105,6 +105,56 @@ describe('Phase 2 Clean Alpha: S-corp health, register import, pay dates, contra
     assert.equal(runs[0]!.payDate, '2026-01-27');
   });
 
+  it('withholds Pub 15-T FIT on cash wages plus >2% shareholder health and leaves FICA on cash', () => {
+    const officer: EmployeeRecord = {
+      id: 'E001', fullName: 'Olive Officer', ssnLast4: '1111', payType: 'salary', rateCents: 6_000_000,
+      payFrequency: 'monthly', filingStatus: 'single', stateCode: 'TX',
+      isGreaterThan2PercentShareholder: true, sCorpHealthInsuranceCents: 60_000,
+    };
+    const cashOnly: EmployeeRecord = {
+      id: 'E001', fullName: 'Olive Officer', ssnLast4: '1111', payType: 'salary', rateCents: 6_000_000,
+      payFrequency: 'monthly', filingStatus: 'single', stateCode: 'TX',
+    };
+    const staff: EmployeeRecord = {
+      id: 'E002', fullName: 'Sam Staff', ssnLast4: '2222', payType: 'salary', rateCents: 3_840_000,
+      payFrequency: 'monthly', filingStatus: 'single', stateCode: 'TX',
+    };
+    const dates = { payDate: '2026-01-31', periodStart: '2026-01-01', periodEnd: '2026-01-31' };
+    const officerStub = calculatePayRun({
+      runId: 'FIT-OFF', taxYear: 2026, ...dates, employees: [officer], entries: [{ employeeId: 'E001' }],
+    }).stubs[0]!;
+    const cashStub = calculatePayRun({
+      runId: 'FIT-CASH', taxYear: 2026, ...dates, employees: [cashOnly], entries: [{ employeeId: 'E001' }],
+    }).stubs[0]!;
+    const staffStub = calculatePayRun({
+      runId: 'FIT-STAFF', taxYear: 2026, ...dates, employees: [staff], entries: [{ employeeId: 'E002' }],
+    }).stubs[0]!;
+    assert.equal(officerStub.federalTaxableWagesCents, 560_000);
+    assert.equal(officerStub.taxes.federalIncomeTaxCents, 49_617);
+    assert.equal(cashStub.taxes.federalIncomeTaxCents, 41_833);
+    assert.equal(staffStub.taxes.federalIncomeTaxCents, 20_233);
+    assert.equal(officerStub.taxes.ssTaxableWagesCents, 500_000);
+    assert.equal(officerStub.taxes.medicareTaxableWagesCents, 500_000);
+    assert.equal(officerStub.taxes.futaTaxableWagesCents, 500_000);
+    assert.equal(officerStub.taxes.employeeSsCents, 31_000);
+    assert.equal(officerStub.taxes.employeeMedicareCents, 7_250);
+    const imported = importPayrollRegister({
+      text: JSON.stringify({
+        runs: [{
+          runId: 'HIST-FIT', payDate: '2026-01-31', periodStart: '2026-01-01', periodEnd: '2026-01-31',
+          stubs: [{
+            employeeId: 'E001', fullName: 'Olive Officer', stateCode: 'TX',
+            grossPay: '5000.00', sCorpHealthInsurance: '600.00', federalIncomeTax: '400.00',
+            employeeSs: '310.00', employeeMedicare: '72.50', netPay: '4217.50',
+          }],
+        }],
+      }),
+      format: 'json', taxYear: 2026, employees: [officer],
+    });
+    assert.equal(imported.runs[0]!.stubs[0]!.taxes.federalIncomeTaxCents, 40_000);
+    assert.equal(imported.runs[0]!.stubs[0]!.federalTaxableWagesCents, 560_000);
+  });
+
   it('accepts payDate on the 27th of a 31-day month and still rejects payDate before period start', () => {
     assertPayPeriodDates('2026-01-01', '2026-01-31', '2026-01-27');
     assert.throws(() => assertPayPeriodDates('2026-01-01', '2026-01-31', '2025-12-31'), PayrollError);
