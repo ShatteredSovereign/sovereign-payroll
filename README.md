@@ -47,6 +47,8 @@ This repository is the public, source-available source for Sovereign Payroll, a 
   - `contract: 'sovereign.module.v1'`, `moduleContractTag: 'sovereign.payroll.v1'`, `id: 'local-payroll'`.
   - Non-destructive storage under `<activeBooksPath>/payroll/`. Toggling the module OFF never deletes data.
 
+> **Source-Available for public code audit, math verification, and non-commercial evaluation.** This repository is part of Sovereign Suite, which is commercial software, not a free MIT npm package. For production or commercial use, get the official Sovereign Suite desktop installer and a license at https://infinitesystems.org.
+
 ## Quick Start (Standalone CLI)
 
 ```bash
