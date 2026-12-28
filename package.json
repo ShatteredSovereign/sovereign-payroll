@@ -2,7 +2,8 @@
   "name": "sovereign-payroll",
   "version": "0.2.1",
   "description": "Zero-dependency local-first US payroll engine (2024-2026 Federal + 50-state + DC), portal-ready EFW2/ICESA/NACHA/LaTAP/EFTPS packets, remittance GL reconciliation, and standalone CLI/UI for Grok Build and Sovereign Accounting.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
   "author": {
     "name": "Tyler Tolbert",
     "url": "https://github.com/ShatteredSovereign"

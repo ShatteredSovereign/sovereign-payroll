@@ -10,7 +10,7 @@ Works **100% standalone** (own CLI `spay`, own local Web UI on `127.0.0.1`, own 
 
 ## Part of Infinite Systems
 
-This repository is the MIT source for Sovereign Payroll, a desktop-first payroll module from Infinite Systems. The desktop product uses **BYOK AI**: you bring your own API key.
+This repository is the public, source-available source for Sovereign Payroll, a desktop-first payroll module from Infinite Systems. The desktop product uses **BYOK AI**: you bring your own API key.
 
 - [Desktop product page](https://infinitesystems.org/products/payroll)
 - [Live interactive browser sandbox](https://infinitesystems.org/demo/payroll) (no signup required)
@@ -46,6 +46,8 @@ This repository is the MIT source for Sovereign Payroll, a desktop-first payroll
 - **Bolt-In Contract (`sovereign.module.v1`)**:
   - `contract: 'sovereign.module.v1'`, `moduleContractTag: 'sovereign.payroll.v1'`, `id: 'local-payroll'`.
   - Non-destructive storage under `<activeBooksPath>/payroll/`. Toggling the module OFF never deletes data.
+
+> **Source-Available for public code audit, math verification, and non-commercial evaluation.** This repository is part of Sovereign Suite, which is commercial software, not a free MIT npm package. For production or commercial use, get the official Sovereign Suite desktop installer and a license at https://infinitesystems.org.
 
 ## Quick Start (Standalone CLI)
 
@@ -96,4 +98,6 @@ A business owner or CPA can complete setup in the browser with no CLI commands: 
 
 ## License
 
-MIT. Copyright (c) 2026 Infinite Systems LLC (Tyler Tolbert).
+**Source-Available (Infinite Systems Commercial License)** — public and auditable for inspection and math verification; production/commercial use requires a Sovereign Suite license from https://infinitesystems.org.
+
+Copyright (c) 2026 Infinite Systems, LLC. See [LICENSE](LICENSE).
