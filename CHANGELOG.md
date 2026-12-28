@@ -6,6 +6,7 @@
 
 - IRS Notice 2008-1 >2% S-corporation shareholder health insurance (`isGreaterThan2PercentShareholder`, per-period or annual cents). Amounts flow to W-2 Box 1 and Box 14 (`S-Corp Health`) and stay out of Box 3, Box 5, and FUTA wages. CLI: `employee add --gt-2pct-shareholder`, `run`, and `w2`.
 - Historical payroll register import (`importPayrollRegister` / `spay payroll import-register`) for CSV and JSON. Imported runs keep actual FIT/SIT/FICA/net amounts instead of recomputing Pub 15-T, validate conservation, and can flag FIT variances.
+- Native snake_case and real-world payroll register CSV headers (`run_id`, `pay_date`, `gross_pay`, `fit`, `oasdi_ee`, and related aliases), BOM/currency cleaning, deterministic auto-derived `runId` values when `run_id` is omitted, optional `--run-id`, and strict `$0.00` gross-to-net plus GL journal tie-out diagnostics.
 - Pay dates may fall before period end (for example monthly payroll paid on the 27th). `payDate` before `periodStart` and reversed periods still fail closed.
 - 1099-NEC contractor CLI parity: `spay contractor add|list|pay|1099-nec` with `--json`.
 - Form 940 / `spay futa` worksheets separate base FUTA (0.6% / $42.00 at the $7,000 wage base) from Schedule A credit reduction, with statutory notes and `--credit-reduction-ppm` / API overrides.

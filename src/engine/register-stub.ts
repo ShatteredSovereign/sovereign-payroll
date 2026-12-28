@@ -61,7 +61,10 @@ function resolveNetPay(row: RegisterRow, computed: number): number {
   const provided = readRegisterAmount(row, 'netPay', false);
   if (provided === undefined) return computed;
   if (provided !== computed) {
-    fail('CONSERVATION_VIOLATION', `Imported net pay ${provided} !== conserved net ${computed}.`);
+    fail('CONSERVATION_VIOLATION', `Register row does not tie out: ${JSON.stringify({
+      employeeId: textField(row, 'employeeId') ?? '',
+      importedNetPayCents: provided, expectedNetPayCents: computed, deltaCents: provided - computed,
+    })}`);
   }
   return provided;
 }
@@ -88,7 +91,11 @@ function conservedNet(options: {
 }): number {
   const computedNet = options.grossPayCents - options.preTax - options.totalEmployeeTaxesCents
     - options.postTax - options.garnishmentCents;
-  if (computedNet < 0) fail('CONSERVATION_VIOLATION', `Negative imported net pay for ${options.employeeId}.`);
+  if (computedNet < 0) {
+    fail('CONSERVATION_VIOLATION', `Register row does not tie out: ${JSON.stringify({
+      employeeId: options.employeeId, expectedNetPayCents: computedNet, reason: 'negative-net',
+    })}`);
+  }
   return computedNet;
 }
 

@@ -103,6 +103,7 @@ export {
   type PayStub,
   type PayStubTaxes,
   type PayType,
+  type RegisterImportOptions,
   type RegisterImportResult,
   type RegisterVariance,
 } from './engine/index.ts';

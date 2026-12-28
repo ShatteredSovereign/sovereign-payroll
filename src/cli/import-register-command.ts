@@ -10,12 +10,13 @@ import { loadPayrollStore, savePayrollStore } from '../remittance/store.ts';
 import { readRegularFileUtf8Bounded } from '../storage/fs-atomic.ts';
 import { runGuarded, type PayrollCommandIo } from './cli-io.ts';
 import { flagValue, parseFlags, requireFlag, type FlagSpec } from './payroll-flags.ts';
+import { parseId } from './payroll-validate.ts';
 import { rollForwardYtd } from './run-command.ts';
 
 const MAX_REGISTER_BYTES = 1_000_000;
 
 const SPEC: FlagSpec = {
-  valueFlags: new Set(['--dir', '--file', '--format']),
+  valueFlags: new Set(['--dir', '--file', '--format', '--run-id']),
   repeatableFlags: new Set(),
   booleanFlags: new Set(['--json', '--flag-variances', '--dry-run']),
 };
@@ -34,12 +35,14 @@ function importRegister(argv: readonly string[], io: PayrollCommandIo): number {
   const filePath = resolve(requireFlag(parsed, '--file'));
   const format = detectFormat(filePath, flagValue(parsed, '--format'));
   const snap = loadPayrollStore(payrollDir);
+  const explicitRunId = flagValue(parsed, '--run-id');
   const imported = importPayrollRegister({
     text: readRegularFileUtf8Bounded(filePath, MAX_REGISTER_BYTES),
     format,
     taxYear: snap.taxYear,
     employees: snap.employees,
     flagVariances: parsed.flags.has('--flag-variances'),
+    ...(explicitRunId !== undefined ? { runId: parseId(explicitRunId, '--run-id') } : {}),
   });
   for (const run of imported.runs) {
     if (snap.payRuns.some((r) => r.runId === run.runId)) fail('INVALID_INPUT', `Pay run already recorded: ${run.runId}`);
