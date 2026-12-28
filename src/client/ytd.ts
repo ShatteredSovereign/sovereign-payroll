@@ -25,4 +25,5 @@ export const ZERO_EMPLOYEE_YTD: EmployeeYtd = {
   preTaxDeductionCents: 0,
   postTaxDeductionCents: 0,
   garnishmentCents: 0,
+  sCorpHealthInsuranceCents: 0,
 };

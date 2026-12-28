@@ -26,6 +26,7 @@ This repository is the MIT source for Sovereign Payroll, a desktop-first payroll
 
 - **Year-Indexed Federal + 50-State + DC Tax Engine (2024, 2025, 2026)**:
   - W-2 employees (salaried, hourly, 1.5x overtime, supplemental wages, pre-tax 401(k)/HSA/Section 125, post-tax deductions, garnishments) and 1099-NEC contractors.
+  - IRS Notice 2008-1 >2% S-corporation shareholder health insurance: included in W-2 Box 1 and Box 14 (`S-Corp Health`), excluded from Box 3, Box 5, and FUTA wages.
   - Deterministic IRS Pub 15-T percentage-method federal withholding, Social Security wage base caps ($168,600 / $176,100 / $184,500), Medicare + Additional Medicare (> $200,000), and FUTA (0.6% net on $7,000 cap).
   - Schema-driven 50-state + DC registry (all 9 no-income-tax states, Louisiana 2024 graduated brackets + 2025/2026 **3.09% payroll withholding** (LDR formula; 3.00% is the IT-540 income-tax rate), plus remaining states with configurable employer SUTA rates).
   - TY2025 Pub 15-T withholding standard deduction remains `$15,000` / `$30,000` / `$22,500`; TY2026 Pub 15-T uses `$16,100` / `$32,200` / `$24,150`.
@@ -51,6 +52,12 @@ npm run build
 
 # Initialize a standalone payroll folder
 node dist/cli/bin.js init --dir ./my-company --company "Bayou LLC" --year 2026
+node dist/cli/bin.js employee add --dir ./my-company --id e1 --name "Jane Doe" --ssn-last4 1234 --pay-type salary --rate-cents 6000000 --frequency monthly --filing-status single --state LA --gt-2pct-shareholder --s-corp-health-annual-cents 720000
+node dist/cli/bin.js run --dir ./my-company --run-id JAN --pay-date 2026-01-27 --period-start 2026-01-01 --period-end 2026-01-31
+node dist/cli/bin.js payroll import-register --dir ./my-company --file ./history.json --flag-variances
+node dist/cli/bin.js contractor add --dir ./my-company --id k1 --name "Pat Vendor" --tin-last4 4444 --state TX
+node dist/cli/bin.js w2 --dir ./my-company --json
+node dist/cli/bin.js futa --dir ./my-company --json
 
 # Inspect module manifest & status
 node dist/cli/bin.js manifest

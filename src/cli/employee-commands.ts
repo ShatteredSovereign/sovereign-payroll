@@ -6,8 +6,7 @@ import { resolvePayrollDataDir } from '../contract/manifest.ts';
 import { fail, PayrollError } from '../core/errors.ts';
 import { runPayPeriodCommand } from './run-command.ts';
 
-import type { EmployeeRecord } from '../engine/types.ts';
-import { loadPayrollStore, upsertEmployee } from '../remittance/store.ts';
+import { loadPayrollStore, upsertEmployee, type PayrollStoreSnapshot } from '../remittance/index.ts';
 import { flagValue, parseFlags, requireFlag, type FlagSpec, type ParsedFlags } from './payroll-flags.ts';
 import {
   parseCents,
@@ -24,6 +23,8 @@ import {
   parseStateAllowances,
 } from './payroll-validate.ts';
 
+type EmployeeRecord = PayrollStoreSnapshot['employees'][number];
+
 const OPTIONAL_CENTS_FLAGS: ReadonlyMap<string, keyof EmployeeRecord> = new Map<string, keyof EmployeeRecord>([
   ['--pre-tax-401k-cents', 'preTax401kCents'],
   ['--pre-tax-hsa-cents', 'preTaxHsaCents'],
@@ -37,6 +38,8 @@ const OPTIONAL_CENTS_FLAGS: ReadonlyMap<string, keyof EmployeeRecord> = new Map<
   ['--w4-step3-cents', 'w4Step3CreditsCents'],
   ['--w4-step4a-cents', 'w4Step4aOtherIncomeCents'],
   ['--w4-step4b-cents', 'w4Step4bDeductionsCents'],
+  ['--s-corp-health-cents', 'sCorpHealthInsuranceCents'],
+  ['--s-corp-health-annual-cents', 'sCorpHealthInsuranceAnnualCents'],
 ]);
 
 const ADD_SPEC: FlagSpec = {
@@ -47,7 +50,7 @@ const ADD_SPEC: FlagSpec = {
     ...OPTIONAL_CENTS_FLAGS.keys(),
   ]),
   repeatableFlags: new Set(),
-  booleanFlags: new Set(['--json', '--w4-step2', '--federal-exempt', '--nra', '--sdi-exempt']),
+  booleanFlags: new Set(['--json', '--w4-step2', '--federal-exempt', '--nra', '--sdi-exempt', '--gt-2pct-shareholder']),
 };
 
 const LIST_SPEC: FlagSpec = {
@@ -86,6 +89,10 @@ function parseHsaCoverage(raw: string | undefined): 'self' | 'family' | undefine
   fail('INVALID_INPUT', '--hsa-coverage must be self or family.');
 }
 
+function shareholderElection(parsed: ParsedFlags): Partial<EmployeeRecord> {
+  return parsed.flags.has('--gt-2pct-shareholder') ? { isGreaterThan2PercentShareholder: true } : {};
+}
+
 function optionalElections(parsed: ParsedFlags): Partial<EmployeeRecord> {
   const coverage = parseHsaCoverage(flagValue(parsed, '--hsa-coverage'));
   const allowances = flagValue(parsed, '--state-allowances');
@@ -95,6 +102,7 @@ function optionalElections(parsed: ParsedFlags): Partial<EmployeeRecord> {
     ...(parsed.flags.has('--federal-exempt') ? { federalExempt: true } : {}),
     ...(parsed.flags.has('--nra') ? { nonresidentAlien: true } : {}),
     ...(parsed.flags.has('--sdi-exempt') ? { sdiExempt: true } : {}),
+    ...shareholderElection(parsed),
     ...(coverage !== undefined ? { hsaCoverage: coverage } : {}),
     ...(allowances !== undefined ? { stateWithholdingAllowances: parseStateAllowances(allowances) } : {}),
     ...(laCode !== undefined ? { laStandardDeductionCode: parseLaL4Code(laCode) } : {}),
@@ -195,3 +203,6 @@ export function handleRunCli(argv: readonly string[], io: PayrollCommandIo): num
 
 /** Handles `spay profile` with fail-closed identifier masking. */
 export { handleProfileCli } from './profile-command.ts';
+export { handleContractorCli } from './contractor-commands.ts';
+export { handleFutaCli, handleW2Cli } from './filing-commands.ts';
+export { handlePayrollCli } from './import-register-command.ts';

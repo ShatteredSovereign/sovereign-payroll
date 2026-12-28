@@ -174,7 +174,7 @@ describe('spay employee add / list and spay run (CLI payroll workflow)', () => {
     ['bad date format', RUN.map((v) => (v === '2026-01-16' ? '01/16/2026' : v)), 'YYYY-MM-DD'],
     ['wrong year', ['--run-id', 'PR-1', '--pay-date', '2025-01-16', '--period-start', '2025-01-01', '--period-end', '2025-01-14'], 'tax year 2026'],
     ['period reversed', ['--run-id', 'PR-1', '--pay-date', '2026-01-16', '--period-start', '2026-01-14', '--period-end', '2026-01-01'], 'on or before'],
-    ['paid before end', ['--run-id', 'PR-1', '--pay-date', '2026-01-10', '--period-start', '2026-01-01', '--period-end', '2026-01-14'], 'on or after'],
+    ['paid before start', ['--run-id', 'PR-1', '--pay-date', '2026-01-10', '--period-start', '2026-01-15', '--period-end', '2026-01-28'], 'on or after'],
     ['hourly missing hours', RUN, 'requires --hours'],
     ['hours on salary', [...RUN, '--hours', 'e1=10', '--hours', 'e2=10'], 'only apply to hourly'],
     ['bad hours', [...RUN, '--hours', 'e2=NaN'], '--hours'],

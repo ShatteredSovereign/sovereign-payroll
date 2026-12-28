@@ -9,14 +9,18 @@ import { calculatePayRun } from '../engine/calculator.ts';
 import type { EmployeeRecord, EmployeeYtd, PayEntryInput, PayRunResult, PayStub } from '../engine/types.ts';
 import { loadPayrollStore, savePayrollStore } from '../remittance/store.ts';
 import { flagValue, flagValues, parseFlags, requireFlag, type FlagSpec, type ParsedFlags } from './payroll-flags.ts';
-import { parseAssignment, parseCents, parseHours, parseId, parseIsoDate } from './payroll-validate.ts';
+import { parseAssignment, parseCents, parseHours, parseId, parseIsoDate, parseRatePpm, parseState } from './payroll-validate.ts';
 
 const RUN_SPEC: FlagSpec = {
   valueFlags: new Set([
     '--dir', '--run-id', '--pay-date', '--period-start', '--period-end', '--period-key',
-    '--employee', '--hours', '--overtime', '--supplemental-cents',
+    '--employee', '--hours', '--overtime', '--supplemental-cents', '--s-corp-health-cents',
+    '--futa-credit-reduction-ppm',
   ]),
-  repeatableFlags: new Set(['--employee', '--hours', '--overtime', '--supplemental-cents']),
+  repeatableFlags: new Set([
+    '--employee', '--hours', '--overtime', '--supplemental-cents', '--s-corp-health-cents',
+    '--futa-credit-reduction-ppm',
+  ]),
   booleanFlags: new Set(['--json', '--dry-run']),
 };
 
@@ -36,7 +40,7 @@ function parseRunDates(parsed: ParsedFlags, taxYear: number): RunDates {
     periodEnd: parseIsoDate(requireFlag(parsed, '--period-end'), '--period-end'),
   };
   if (dates.periodStart > dates.periodEnd) fail('INVALID_INPUT', '--period-start must be on or before --period-end.');
-  if (dates.payDate < dates.periodEnd) fail('INVALID_INPUT', '--pay-date must be on or after --period-end.');
+  if (dates.payDate < dates.periodStart) fail('INVALID_INPUT', '--pay-date must be on or after --period-start.');
   if (Number(dates.payDate.slice(0, 4)) !== taxYear) {
     fail('INVALID_INPUT', `--pay-date year must match the payroll store tax year ${taxYear}.`);
   }
@@ -146,7 +150,43 @@ function addYtd(before: EmployeeYtd, stub: PayStub): EmployeeYtd {
     hsaCents: (before.hsaCents ?? 0) + stub.preTaxHsaCents,
     healthFsaCents: (before.healthFsaCents ?? 0) + stub.preTaxHealthFsaCents,
     dependentCareFsaCents: (before.dependentCareFsaCents ?? 0) + stub.preTaxDependentCareFsaCents,
+    sCorpHealthInsuranceCents: (before.sCorpHealthInsuranceCents ?? 0) + (stub.sCorpHealthInsuranceCents ?? 0),
   };
+}
+
+function applyPeriodHealth(emp: EmployeeRecord, amount: number): EmployeeRecord {
+  return {
+    ...emp,
+    isGreaterThan2PercentShareholder: true,
+    sCorpHealthInsuranceCents: amount,
+  };
+}
+
+function applySCorpOverrides(
+  parsed: ParsedFlags,
+  employees: readonly EmployeeRecord[],
+): readonly EmployeeRecord[] {
+  const ids = new Set(employees.map((e) => e.id));
+  const overrides = collectAssignments(parsed, '--s-corp-health-cents', ids, parseCents);
+  if (overrides.size === 0) return employees;
+  return employees.map((emp) => {
+    const amount = overrides.get(emp.id);
+    if (amount === undefined) return emp;
+    return applyPeriodHealth(emp, amount);
+  });
+}
+
+function futaOverrides(parsed: ParsedFlags): Readonly<Record<string, number>> | undefined {
+  const raw = flagValues(parsed, '--futa-credit-reduction-ppm');
+  if (raw.length === 0) return undefined;
+  const out: Record<string, number> = {};
+  for (const item of raw) {
+    const { id, value } = parseAssignment(item, '--futa-credit-reduction-ppm');
+    const state = parseState(id);
+    if (out[state] !== undefined) fail('INVALID_INPUT', `Duplicate --futa-credit-reduction-ppm for ${state}.`);
+    out[state] = parseRatePpm(value, '--futa-credit-reduction-ppm');
+  }
+  return out;
 }
 
 /** Rolls YTD accumulators forward for every employee paid in the run. */
@@ -167,8 +207,12 @@ export function runPayPeriodCommand(argv: readonly string[], out: { readonly std
   const dates = parseRunDates(parsed, snap.taxYear);
   const periodKey = parseId(flagValue(parsed, '--period-key') ?? defaultPeriodKey(dates.payDate), '--period-key');
   if (snap.payRuns.some((r) => r.runId === runId)) fail('INVALID_INPUT', `Pay run already recorded: ${runId}`);
-  const selected = selectEmployees(parsed, snap.employees);
-  const run = calculatePayRun({ runId, taxYear: snap.taxYear, ...dates, employees: selected, entries: buildEntries(parsed, selected) });
+  const selected = applySCorpOverrides(parsed, selectEmployees(parsed, snap.employees));
+  const overrides = futaOverrides(parsed);
+  const run = calculatePayRun({
+    runId, taxYear: snap.taxYear, ...dates, employees: selected, entries: buildEntries(parsed, selected),
+    ...(overrides !== undefined ? { futaCreditReductionOverridesPpm: overrides } : {}),
+  });
   const dryRun = parsed.flags.has('--dry-run');
   if (snap.lockedPeriods.includes(periodKey)) fail('PERIOD_LOCKED', `Cannot record pay run in locked period: ${periodKey}`);
   if (!dryRun) {

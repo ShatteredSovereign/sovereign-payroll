@@ -64,7 +64,7 @@ export function previewPayRunFromForm(
   const periodStart = parseIsoDate(formField(form, 'periodStart'), 'Period start');
   const periodEnd = parseIsoDate(formField(form, 'periodEnd'), 'Period end');
   if (periodStart > periodEnd) fail('INVALID_INPUT', 'Period start must be on or before period end.');
-  if (payDate < periodEnd) fail('INVALID_INPUT', 'Pay date must be on or after period end.');
+  if (payDate < periodStart) fail('INVALID_INPUT', 'Pay date must be on or after period start.');
   const runId = parseId(formField(form, 'runId') || `PR-${payDate}`, 'Run id');
   return calculatePayRun({
     runId,

@@ -9,7 +9,9 @@ import { handleUiCommand } from './ui-command.ts';
 import { runCheckUpdateCommand, type RegistryFetcher } from './check-update.ts';
 import { ISSUES_URL, showStarLinks, STAR_LINKS_HELP, type TerminalFacts } from './star-links.ts';
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from './update-notice.ts';
-import { handleEmployeeCli, handleProfileCli, handleRunCli } from './employee-commands.ts';
+import {
+  handleContractorCli, handleEmployeeCli, handleFutaCli, handlePayrollCli, handleProfileCli, handleRunCli, handleW2Cli,
+} from './employee-commands.ts';
 import {
   BILLING_HELP, handleLicenseCli, LICENSE_HELP, renderBillingCommand, renderSupportInfoCommand, SUPPORT_INFO_HELP,
 } from './support-info-cli.ts';
@@ -41,9 +43,16 @@ function formatHelp(facts: TerminalFacts): string {
     '',
     'Commands:',
     '  spay init --dir <path> [--company <name>] [--year 2024|2025|2026]',
-    '  spay employee add --dir <path> --id <id> --name <name> --ssn-last4 <dddd> --pay-type salary|hourly --rate-cents <cents> --frequency weekly|biweekly|semimonthly|monthly --filing-status single|married|head_of_household --state <XX>',
+    '  spay employee add --dir <path> --id <id> --name <name> --ssn-last4 <dddd> --pay-type salary|hourly --rate-cents <cents> --frequency weekly|biweekly|semimonthly|monthly --filing-status single|married|head_of_household --state <XX> [--gt-2pct-shareholder] [--s-corp-health-cents <cents>] [--s-corp-health-annual-cents <cents>]',
     '  spay employee list --dir <path> [--json]',
-    '  spay run --dir <path> --run-id <id> --pay-date <YYYY-MM-DD> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> [--employee <id>] [--hours <id>=<h>] [--overtime <id>=<h>] [--supplemental-cents <id>=<cents>] [--period-key <key>] [--dry-run]',
+    '  spay run --dir <path> --run-id <id> --pay-date <YYYY-MM-DD> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> [--employee <id>] [--hours <id>=<h>] [--overtime <id>=<h>] [--supplemental-cents <id>=<cents>] [--s-corp-health-cents <id>=<cents>] [--futa-credit-reduction-ppm <ST>=<ppm>] [--period-key <key>] [--dry-run]',
+    '  spay payroll import-register --dir <path> --file <path> [--format csv|json] [--flag-variances] [--dry-run] [--json]',
+    '  spay w2 --dir <path> [--json]',
+    '  spay futa --dir <path> [--credit-reduction-ppm <ST>=<ppm>] [--json]',
+    '  spay contractor add --dir <path> --id <id> --name <name> --tin-last4 <dddd> --state <XX> [--json]',
+    '  spay contractor list --dir <path> [--json]',
+    '  spay contractor pay --dir <path> --batch-id <id> --pay-date <YYYY-MM-DD> --contractor <id> --amount-cents <cents> [--description <text>] [--dry-run] [--json]',
+    '  spay contractor 1099-nec --dir <path> [--json]',
     '  spay status --dir <path> [--json]',
     '  spay profile --dir <path> [--json]',
     '  spay packets --dir <path> [--quarter 1|2|3|4] [--json]',
@@ -130,6 +139,10 @@ const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, CommandHan
   ['license', (argv, io) => handleLicenseCli(argv, { stdout: io.stdout, stderr: io.stderr, env: io.facts.env })],
   ['employee', (argv, io) => handleEmployeeCli(argv.slice(1), io)],
   ['run', (argv, io) => handleRunCli(argv.slice(1), io)],
+  ['payroll', (argv, io) => handlePayrollCli(argv.slice(1), io)],
+  ['w2', (argv, io) => handleW2Cli(argv.slice(1), io)],
+  ['futa', (argv, io) => handleFutaCli(argv.slice(1), io)],
+  ['contractor', (argv, io) => handleContractorCli(argv.slice(1), io)],
 ]);
 
 /** Executes a CLI invocation and returns the process exit code. */
