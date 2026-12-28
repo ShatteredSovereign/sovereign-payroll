@@ -83,9 +83,14 @@ export {
   type TaxYear,
 } from './tax-tables/index.ts';
 export {
+  assertPayPeriodDates,
   calculateContractorBatch,
   calculatePayRun,
   computeEmployeeTaxes,
+  federalTaxableWagesCents,
+  importPayrollRegister,
+  periodSCorpHealthCents,
+  SCORP_HEALTH_BOX14_LABEL,
   type ContractorPaymentInput,
   type ContractorPaymentResult,
   type ContractorRecord,
@@ -98,6 +103,8 @@ export {
   type PayStub,
   type PayStubTaxes,
   type PayType,
+  type RegisterImportResult,
+  type RegisterVariance,
 } from './engine/index.ts';
 export {
   build1099NecWorkpaper,
@@ -105,7 +112,6 @@ export {
   buildEftpsRunDepositPacket,
   monthlyDepositDueDate,
   nextCalendarDay,
-  type EftpsRunDepositPacket,
   buildForm940Workpaper,
   buildForm941Workpaper,
   buildLouisianaLaTapSheet,
@@ -116,10 +122,15 @@ export {
   generateIcesaFile,
   generateNachaFile,
   generateSutaCsv,
+} from './filings/index.ts';
+export {
+  type EftpsRunDepositPacket,
   type Efw2EmployeeWage,
   type Efw2Employer,
   type Form1099NecWorkpaper,
+  type Form940ScheduleARow,
   type Form940Workpaper,
+  type Form940WorkpaperOptions,
   type Form941Workpaper,
   type IcesaEmployeeQuarter,
   type IcesaPacketInput,

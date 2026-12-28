@@ -5,7 +5,7 @@
 import { fail } from '../core/errors.ts';
 import { applyRatePpm, computeCappedWages } from '../core/money.ts';
 import { getFederalTaxTable } from '../tax-tables/federal.ts';
-import { effectiveFutaRatePpm } from '../tax-tables/federal-limits.ts';
+import { effectiveFutaRatePpm, futaCreditReductionPpm } from '../tax-tables/federal-limits.ts';
 import { computePeriodSutaCents } from '../tax-tables/states.ts';
 import { computePeriodStateTaxCents } from '../tax-tables/states-period.ts';
 import { computePeriodSdiPfmlCents } from '../tax-tables/states-sdi.ts';
@@ -79,19 +79,63 @@ function computeIncomeTaxes(options: {
   return { federalIncomeTaxCents, stateIncomeTaxCents };
 }
 
-function computeFicaAndUnemployment(
-  employee: EmployeeRecord,
-  ficaWages: number,
-  ytd: EmployeeYtd,
-  fedTable: FederalTaxTable,
-) {
+function creditReductionPpm(options: {
+  taxYear: FederalTaxTable['taxYear'];
+  stateCode: string;
+  overrides: Readonly<Record<string, number>> | undefined;
+}): number {
+  const override = options.overrides?.[options.stateCode] ?? options.overrides?.[options.stateCode.toUpperCase()];
+  if (override !== undefined) return override;
+  return futaCreditReductionPpm(options.taxYear, options.stateCode);
+}
+
+function computeFutaSplit(options: {
+  employee: EmployeeRecord;
+  ficaWages: number;
+  ytdFutaWagesCents: number;
+  fedTable: FederalTaxTable;
+  futaOverrides?: Readonly<Record<string, number>>;
+}): {
+  futaTaxableWagesCents: number;
+  employerFutaBaseCents: number;
+  employerFutaCents: number;
+  employerFutaCreditReductionCents: number;
+  futaCreditReductionRatePpm: number;
+} {
+  const futaTaxableWagesCents = computeCappedWages(
+    options.ytdFutaWagesCents, options.ficaWages, options.fedTable.futaWageBaseCents,
+  );
+  const reductionPpm = creditReductionPpm({
+    taxYear: options.fedTable.taxYear, stateCode: options.employee.stateCode, overrides: options.futaOverrides,
+  });
+  const employerFutaBaseCents = applyRatePpm(futaTaxableWagesCents, options.fedTable.futaNetRatePpm);
+  const totalRatePpm = options.futaOverrides === undefined
+    ? effectiveFutaRatePpm(options.fedTable.taxYear, options.employee.stateCode, options.fedTable.futaNetRatePpm)
+    : options.fedTable.futaNetRatePpm + reductionPpm;
+  const employerFutaCents = applyRatePpm(futaTaxableWagesCents, totalRatePpm);
+  return {
+    futaTaxableWagesCents, employerFutaBaseCents, employerFutaCents,
+    employerFutaCreditReductionCents: employerFutaCents - employerFutaBaseCents,
+    futaCreditReductionRatePpm: reductionPpm,
+  };
+}
+
+function computeFicaAndUnemployment(options: {
+  employee: EmployeeRecord;
+  ficaWages: number;
+  ytd: EmployeeYtd;
+  fedTable: FederalTaxTable;
+  futaOverrides?: Readonly<Record<string, number>>;
+}) {
+  const { employee, ficaWages, ytd, fedTable } = options;
   const ssTaxableWagesCents = computeCappedWages(ytd.ssWagesCents, ficaWages, fedTable.ssWageBaseCents);
   const employeeSsCents = applyRatePpm(ssTaxableWagesCents, fedTable.ssRatePpm);
   const employeeMedicareCents = applyRatePpm(ficaWages, fedTable.medicareRatePpm);
   const additionalMedicareCents = computeAdditionalMedicare(ytd.medicareWagesCents, ficaWages, fedTable);
-  const futaTaxableWagesCents = computeCappedWages(ytd.futaWagesCents, ficaWages, fedTable.futaWageBaseCents);
-  const futaRate = effectiveFutaRatePpm(fedTable.taxYear, employee.stateCode, fedTable.futaNetRatePpm);
-  const employerFutaCents = applyRatePpm(futaTaxableWagesCents, futaRate);
+  const futa = computeFutaSplit({
+    employee, ficaWages, ytdFutaWagesCents: ytd.futaWagesCents, fedTable,
+    ...(options.futaOverrides !== undefined ? { futaOverrides: options.futaOverrides } : {}),
+  });
   const suta = computePeriodSutaCents({
     stateCode: employee.stateCode,
     ytdSutaWagesBeforeCents: ytd.sutaWagesCents,
@@ -111,9 +155,10 @@ function computeFicaAndUnemployment(
     employeeSsCents, employeeMedicareCents, additionalMedicareCents,
     employeeSdiPfmlCents: sdi.employeeCents,
     employerSsCents: employeeSsCents, employerMedicareCents: employeeMedicareCents,
-    employerFutaCents, employerSutaCents: suta.taxCents, employerSdiPfmlCents: sdi.employerCents,
+    ...futa,
+    employerSutaCents: suta.taxCents, employerSdiPfmlCents: sdi.employerCents,
     ssTaxableWagesCents, medicareTaxableWagesCents: ficaWages,
-    futaTaxableWagesCents, sutaTaxableWagesCents: suta.taxableCents, sdiTaxableWagesCents: sdi.taxableCents,
+    sutaTaxableWagesCents: suta.taxableCents, sdiTaxableWagesCents: sdi.taxableCents,
   };
 }
 
@@ -128,6 +173,7 @@ export function computeEmployeeTaxes(options: {
   preTaxSection125Cents: number;
   preTaxHealthFsaCents?: number;
   preTaxDependentCareFsaCents?: number;
+  futaCreditReductionOverridesPpm?: Readonly<Record<string, number>>;
 }): PayStubTaxes {
   const fedTable = getFederalTaxTable(options.taxYear);
   const periods = PAY_PERIODS_PER_YEAR.get(options.employee.payFrequency);
@@ -144,6 +190,14 @@ export function computeEmployeeTaxes(options: {
     regularPlusOtCents: options.regularPlusOtCents, supplementalCents: options.supplementalCents,
     fitPreTaxCents, fedTable,
   });
-  const payroll = computeFicaAndUnemployment(options.employee, ficaWages, options.employee.ytd ?? ZERO_YTD, fedTable);
+  const payroll = computeFicaAndUnemployment({
+    employee: options.employee,
+    ficaWages,
+    ytd: options.employee.ytd ?? ZERO_YTD,
+    fedTable,
+    ...(options.futaCreditReductionOverridesPpm !== undefined
+      ? { futaOverrides: options.futaCreditReductionOverridesPpm }
+      : {}),
+  });
   return { ...income, ...payroll };
 }

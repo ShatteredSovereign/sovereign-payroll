@@ -15,3 +15,10 @@ export {
 } from './types.ts';
 export { computeEmployeeTaxes } from './withholding.ts';
 export { calculateContractorBatch, calculatePayRun } from './calculator.ts';
+export { assertPayPeriodDates } from './pay-dates.ts';
+export { federalTaxableWagesCents, periodSCorpHealthCents, SCORP_HEALTH_BOX14_LABEL } from './scorp-health.ts';
+export {
+  importPayrollRegister,
+  type RegisterImportResult,
+  type RegisterVariance,
+} from './register-import.ts';

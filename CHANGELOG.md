@@ -4,6 +4,13 @@
 
 ### Added
 
+- IRS Notice 2008-1 >2% S-corporation shareholder health insurance (`isGreaterThan2PercentShareholder`, per-period or annual cents). Amounts flow to W-2 Box 1 and Box 14 (`S-Corp Health`) and stay out of Box 3, Box 5, and FUTA wages. CLI: `employee add --gt-2pct-shareholder`, `run`, and `w2`.
+- Historical payroll register import (`importPayrollRegister` / `spay payroll import-register`) for CSV and JSON. Imported runs keep actual FIT/SIT/FICA/net amounts instead of recomputing Pub 15-T, validate conservation, and can flag FIT variances.
+- Pay dates may fall before period end (for example monthly payroll paid on the 27th). `payDate` before `periodStart` and reversed periods still fail closed.
+- 1099-NEC contractor CLI parity: `spay contractor add|list|pay|1099-nec` with `--json`.
+- Form 940 / `spay futa` worksheets separate base FUTA (0.6% / $42.00 at the $7,000 wage base) from Schedule A credit reduction, with statutory notes and `--credit-reduction-ppm` / API overrides.
+
+
 - Local browser UI **License & Updates** panel: PII-free license status (tier, licensed modules, updates window / perpetual fallback), the embedded production Ed25519 verification key, CSRF-protected SOV1 activation that rejects malformed keys, and a strictly user-initiated **Check for Updates** action with zero background phone-home.
 - Local browser UI **EFTPS Tax Deposit** section: per-run federal deposit liability (income tax withheld, employee + employer Social Security and Medicare, total EFTPS amount), deposit schedule and due date, IRS tax type codes `94105` / `94005`, and Print / Download EFTPS Deposit Packet.
 - Local UI form posts accept Chrome `Origin: null` only when `Referer` or `Sec-Fetch-Site: same-origin` proves the request came from the loopback dashboard; CSRF tokens remain required. Referrer-Policy is `same-origin` so same-origin posts keep a usable Origin.

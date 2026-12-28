@@ -6,6 +6,8 @@ import { fail } from '../core/errors.ts';
 import { assertNonNegativeCents, sumCents } from '../core/money.ts';
 import { PAY_PERIODS_PER_YEAR, type TaxYear } from '../tax-tables/types.ts';
 import { capPeriodBenefits } from './benefit-caps.ts';
+import { assertPayPeriodDates } from './pay-dates.ts';
+import { cashFitWagesCents, periodSCorpHealthCents } from './scorp-health.ts';
 import { computeEmployeeTaxes } from './withholding.ts';
 import type {
   ContractorPaymentInput,
@@ -56,7 +58,13 @@ function extractDeductions(emp: EmployeeRecord, taxYear: TaxYear) {
   };
 }
 
-function buildPayStub(emp: EmployeeRecord, entry: PayEntryInput, taxYear: TaxYear): PayStub {
+function buildPayStub(options: {
+  emp: EmployeeRecord;
+  entry: PayEntryInput;
+  taxYear: TaxYear;
+  futaOverrides?: Readonly<Record<string, number>>;
+}): PayStub {
+  const { emp, entry, taxYear } = options;
   const earnings = computeEarningsCents(emp, entry);
   const grossPayCents = earnings.regularPayCents + earnings.overtimePayCents + earnings.supplementalPayCents;
   const ded = extractDeductions(emp, taxYear);
@@ -70,24 +78,17 @@ function buildPayStub(emp: EmployeeRecord, entry: PayEntryInput, taxYear: TaxYea
     preTaxSection125Cents: ded.preTaxSection125Cents,
     preTaxHealthFsaCents: ded.preTaxHealthFsaCents,
     preTaxDependentCareFsaCents: ded.preTaxDependentCareFsaCents,
+    ...(options.futaOverrides !== undefined ? { futaCreditReductionOverridesPpm: options.futaOverrides } : {}),
   });
-  const totalEmployeeTaxesCents =
-    taxes.federalIncomeTaxCents +
-    taxes.stateIncomeTaxCents +
-    taxes.employeeSsCents +
-    taxes.employeeMedicareCents +
-    taxes.additionalMedicareCents +
-    taxes.employeeSdiPfmlCents;
-  const totalEmployerTaxesCents =
-    taxes.employerSsCents + taxes.employerMedicareCents + taxes.employerFutaCents +
-    taxes.employerSutaCents + taxes.employerSdiPfmlCents;
+  const totalEmployeeTaxesCents = employeeTaxTotal(taxes);
+  const totalEmployerTaxesCents = employerTaxTotal(taxes);
   const netPayCents =
     grossPayCents - ded.totalPreTaxCents - totalEmployeeTaxesCents - ded.postTaxDeductionCents - ded.garnishmentCents;
 
   if (netPayCents < 0) {
     fail('CONSERVATION_VIOLATION', `Negative net pay for employee ${emp.id}: ${netPayCents} cents.`);
   }
-  return {
+  return withScorpHealth(emp, {
     employeeId: emp.id,
     fullName: emp.fullName,
     stateCode: emp.stateCode,
@@ -98,7 +99,26 @@ function buildPayStub(emp: EmployeeRecord, entry: PayEntryInput, taxYear: TaxYea
     totalEmployeeTaxesCents,
     totalEmployerTaxesCents,
     netPayCents,
+  });
+}
+
+function withScorpHealth(emp: EmployeeRecord, stub: PayStub): PayStub {
+  const sCorpHealthInsuranceCents = periodSCorpHealthCents(emp);
+  return {
+    ...stub,
+    sCorpHealthInsuranceCents,
+    federalTaxableWagesCents: cashFitWagesCents(stub) + sCorpHealthInsuranceCents,
   };
+}
+
+function employeeTaxTotal(taxes: PayStub['taxes']): number {
+  return taxes.federalIncomeTaxCents + taxes.stateIncomeTaxCents + taxes.employeeSsCents
+    + taxes.employeeMedicareCents + taxes.additionalMedicareCents + taxes.employeeSdiPfmlCents;
+}
+
+function employerTaxTotal(taxes: PayStub['taxes']): number {
+  return taxes.employerSsCents + taxes.employerMedicareCents + taxes.employerFutaCents
+    + taxes.employerSutaCents + taxes.employerSdiPfmlCents;
 }
 
 function summarizeRun(stubs: readonly PayStub[]): PayRunTotals {
@@ -133,11 +153,17 @@ function computeIdempotencyKey(prefix: string, payload: unknown): string {
 /** Calculates a complete W-2 pay run with conservation verification. */
 export function calculatePayRun(input: PayRunInput): PayRunResult {
   if (input.entries.length === 0) fail('INVALID_INPUT', 'Pay run must contain at least one employee entry.');
+  assertPayPeriodDates(input.periodStart, input.periodEnd, input.payDate);
   const empMap = new Map(input.employees.map((e) => [e.id, e]));
   const stubs = input.entries.map((entry) => {
     const emp = empMap.get(entry.employeeId);
     if (!emp) fail('NOT_FOUND', `Employee not found in pay run: ${entry.employeeId}`);
-    return buildPayStub(emp, entry, input.taxYear);
+    return buildPayStub({
+      emp, entry, taxYear: input.taxYear,
+      ...(input.futaCreditReductionOverridesPpm !== undefined
+        ? { futaOverrides: input.futaCreditReductionOverridesPpm }
+        : {}),
+    });
   });
   const totals = summarizeRun(stubs);
   const lhs =

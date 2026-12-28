@@ -26,6 +26,7 @@ export interface EmployeeYtd {
   readonly preTaxDeductionCents?: number;
   readonly postTaxDeductionCents?: number;
   readonly garnishmentCents?: number;
+  readonly sCorpHealthInsuranceCents?: number;
 }
 
 /** Local payroll-tax election (rates supplied by the employer; CPA REVIEW ITEM). */
@@ -78,6 +79,12 @@ export interface EmployeeRecord {
   readonly federalExempt?: boolean;
   readonly nonresidentAlien?: boolean;
   readonly sdiExempt?: boolean;
+  /** IRS Notice 2008-1: >2% S-corporation shareholder-employee. */
+  readonly isGreaterThan2PercentShareholder?: boolean;
+  /** Per-period >2% shareholder health insurance premiums in cents. */
+  readonly sCorpHealthInsuranceCents?: number;
+  /** Annual >2% shareholder health insurance premiums in cents (split across pay periods). */
+  readonly sCorpHealthInsuranceAnnualCents?: number;
   readonly localJurisdictions?: readonly LocalJurisdictionElection[];
   /** Optional direct-deposit routing/account for NACHA generation. */
   readonly routingNumber?: string;
@@ -106,6 +113,8 @@ export interface PayRunInput {
   readonly periodEnd: string;
   readonly employees: readonly EmployeeRecord[];
   readonly entries: readonly PayEntryInput[];
+  /** Optional Form 940 Schedule A credit-reduction overrides in ppm, keyed by state code. */
+  readonly futaCreditReductionOverridesPpm?: Readonly<Record<string, number>>;
 }
 
 /** Employee and employer tax breakdown for a single pay stub. */
@@ -119,6 +128,11 @@ export interface PayStubTaxes {
   readonly employerSsCents: number;
   readonly employerMedicareCents: number;
   readonly employerFutaCents: number;
+  /** Net FUTA at 0.6% before Schedule A credit reduction. */
+  readonly employerFutaBaseCents?: number;
+  /** State FUTA credit-reduction tax (0 when the state is not a credit-reduction state). */
+  readonly employerFutaCreditReductionCents?: number;
+  readonly futaCreditReductionRatePpm?: number;
   readonly employerSutaCents: number;
   readonly employerSdiPfmlCents: number;
   readonly ssTaxableWagesCents: number;
@@ -149,6 +163,10 @@ export interface PayStub {
   readonly postTaxDeductionCents: number;
   readonly garnishmentCents: number;
   readonly netPayCents: number;
+  /** >2% S-corp shareholder health insurance included in W-2 Box 1 / Box 14, excluded from FICA/FUTA. */
+  readonly sCorpHealthInsuranceCents?: number;
+  /** Federal taxable wages (Box 1): cash FIT wages plus >2% shareholder health insurance. */
+  readonly federalTaxableWagesCents?: number;
 }
 
 /** Aggregated totals across all pay stubs in a W-2 pay run. */
@@ -183,6 +201,8 @@ export interface PayRunResult {
   readonly periodEnd: string;
   readonly stubs: readonly PayStub[];
   readonly totals: PayRunTotals;
+  /** Present when the run was imported from a historical payroll register. */
+  readonly source?: 'calculated' | 'imported-register';
 }
 
 /** 1099-NEC independent contractor master record. */
