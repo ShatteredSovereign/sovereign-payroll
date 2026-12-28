@@ -37,6 +37,9 @@ This repository is the MIT source for Sovereign Payroll, a desktop-first payroll
   - **`NACHA` ACH** 94-character PPD direct-deposit batch files (10-line blocked).
   - **Form 941 / 940 / W-2 / W-3 / 1099-NEC** workpapers.
   - Box-by-box **Portal Entry Sheets** for **EFTPS**, **Louisiana LaTAP (Form L-1 quarterly & L-3 annual)**, **Louisiana LWC / HiRE SUTA**, and all 50 states + DC.
+- **Historical Register Import**:
+  - `spay payroll import-register` accepts camelCase or snake_case CSV/JSON registers, including common aliases (`fit`, `gross_wages`, `oasdi_ee`) and currency-formatted amounts.
+  - When `run_id` is omitted, each pay date or period derives a stable `runId` such as `run-2026-01-15`, so re-importing the same file is idempotent.
 - **Remittance Tracker & Double-Entry GL Reconciliation**:
   - Records portal confirmation numbers, filing dates, paid amounts, and SHA-256 hashes of confirmation receipt PDFs.
   - Matches remittances against bank ACH debits, emits balanced `sovereign.gl-journal.v1` journal payloads, and locks reconciled periods.
@@ -55,6 +58,7 @@ node dist/cli/bin.js init --dir ./my-company --company "Bayou LLC" --year 2026
 node dist/cli/bin.js employee add --dir ./my-company --id e1 --name "Jane Doe" --ssn-last4 1234 --pay-type salary --rate-cents 6000000 --frequency monthly --filing-status single --state LA --gt-2pct-shareholder --s-corp-health-annual-cents 720000
 node dist/cli/bin.js run --dir ./my-company --run-id JAN --pay-date 2026-01-27 --period-start 2026-01-01 --period-end 2026-01-31
 node dist/cli/bin.js payroll import-register --dir ./my-company --file ./history.json --flag-variances
+node dist/cli/bin.js payroll import-register --dir ./my-company --file ./register.csv
 node dist/cli/bin.js contractor add --dir ./my-company --id k1 --name "Pat Vendor" --tin-last4 4444 --state TX
 node dist/cli/bin.js w2 --dir ./my-company --json
 node dist/cli/bin.js futa --dir ./my-company --json

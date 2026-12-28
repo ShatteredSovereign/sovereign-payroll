@@ -19,6 +19,7 @@ export { assertPayPeriodDates } from './pay-dates.ts';
 export { federalTaxableWagesCents, periodSCorpHealthCents, SCORP_HEALTH_BOX14_LABEL } from './scorp-health.ts';
 export {
   importPayrollRegister,
+  type RegisterImportOptions,
   type RegisterImportResult,
   type RegisterVariance,
 } from './register-import.ts';

@@ -50,12 +50,17 @@ function consumePlain(state: CsvParseState, ch: string): void {
   else if (ch !== '\r') state.cell += ch;
 }
 
+function stripBom(text: string): string {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
 /** Parses RFC-4180 CSV text into rows, dropping blank lines. */
 export function parseCsvRows(text: string): string[][] {
-  if (text.length === 0) fail('INVALID_INPUT', 'CSV import is empty.');
-  if (text.length > MAX_CSV_CHARS) fail('INVALID_INPUT', 'CSV import exceeds the size limit.');
+  const body = stripBom(text);
+  if (body.length === 0) fail('INVALID_INPUT', 'CSV import is empty.');
+  if (body.length > MAX_CSV_CHARS) fail('INVALID_INPUT', 'CSV import exceeds the size limit.');
   const state: CsvParseState = { rows: [], row: [], cell: '', quoted: false };
-  for (let i = 0; i < text.length; i += 1) i = consumeChar(state, text, i);
+  for (let i = 0; i < body.length; i += 1) i = consumeChar(state, body, i);
   if (state.quoted) fail('INVALID_INPUT', 'CSV has an unclosed quote.');
   if (state.cell.length > 0 || state.row.length > 0) pushRow(state);
   return state.rows.filter((r) => r.some((c) => c.trim().length > 0));

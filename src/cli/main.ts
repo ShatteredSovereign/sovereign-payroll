@@ -46,7 +46,7 @@ function formatHelp(facts: TerminalFacts): string {
     '  spay employee add --dir <path> --id <id> --name <name> --ssn-last4 <dddd> --pay-type salary|hourly --rate-cents <cents> --frequency weekly|biweekly|semimonthly|monthly --filing-status single|married|head_of_household --state <XX> [--gt-2pct-shareholder] [--s-corp-health-cents <cents>] [--s-corp-health-annual-cents <cents>]',
     '  spay employee list --dir <path> [--json]',
     '  spay run --dir <path> --run-id <id> --pay-date <YYYY-MM-DD> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> [--employee <id>] [--hours <id>=<h>] [--overtime <id>=<h>] [--supplemental-cents <id>=<cents>] [--s-corp-health-cents <id>=<cents>] [--futa-credit-reduction-ppm <ST>=<ppm>] [--period-key <key>] [--dry-run]',
-    '  spay payroll import-register --dir <path> --file <path> [--format csv|json] [--flag-variances] [--dry-run] [--json]',
+    '  spay payroll import-register --dir <path> --file <path> [--format csv|json] [--run-id <id>] [--flag-variances] [--dry-run] [--json]',
     '  spay w2 --dir <path> [--json]',
     '  spay futa --dir <path> [--credit-reduction-ppm <ST>=<ppm>] [--json]',
     '  spay contractor add --dir <path> --id <id> --name <name> --tin-last4 <dddd> --state <XX> [--json]',
