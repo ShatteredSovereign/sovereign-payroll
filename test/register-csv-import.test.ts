@@ -393,3 +393,51 @@ function corpusRow(row: {
     dollars(row.medicare), dollars(row.futa),
   ].join(',');
 }
+
+
+describe('register re-import deduplication (FM-024)', () => {
+  it('rejects duplicate register content even under a different runId', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'spay-reg-dedupe-'));
+    try {
+      const exec = async (args: string[]) => {
+        const out: string[] = [];
+        const err: string[] = [];
+        const code = await runCli(args, {
+          stdout: (s: string) => out.push(s),
+          stderr: (s: string) => err.push(s),
+          facts: { stdoutIsTty: false, stdinIsTty: false, env: {}, argv: args },
+          isStderrTty: false,
+        });
+        return { code, out: out.join('\n'), err: err.join('\n') };
+      };
+      assert.equal((await exec(['init', '--dir', dir, '--company', 'Dedupe Co', '--year', '2026'])).code, 0);
+      assert.equal(
+        (await exec([
+          'employee', 'add', '--dir', dir, '--id', 'E1', '--name', 'Alex Doe',
+          '--ssn-last4', '1234', '--pay-type', 'salary', '--rate-cents', '6000000',
+          '--frequency', 'monthly', '--filing-status', 'single', '--state', 'LA',
+        ])).code,
+        0,
+      );
+      const csv1 = join(dir, 'reg1.csv');
+      const csv2 = join(dir, 'reg2.csv');
+      const hdr = 'runId,payDate,periodStart,periodEnd,employeeId,grossPay,federalIncomeTax,employeeSs,employeeMedicare,netPay,employerSs,employerMedicare,employerFuta\n';
+      writeFileSync(csv1, hdr + 'REG01,2026-01-31,2026-01-01,2026-01-31,E1,5000.00,600.00,310.00,72.50,4017.50,310.00,72.50,30.00\n');
+      writeFileSync(csv2, hdr + 'ALT99,2026-01-31,2026-01-31,2026-01-31,E1,5000.00,600.00,310.00,72.50,4017.50,310.00,72.50,30.00\n');
+
+      const first = await exec(['payroll', 'import-register', '--dir', dir, '--file', csv1, '--json']);
+      assert.equal(first.code, 0, first.err);
+
+      const dup = await exec(['payroll', 'import-register', '--dir', dir, '--file', csv2, '--json']);
+      assert.notEqual(dup.code, 0);
+      assert.match(dup.err, /DUPLICATE_IDEMPOTENCY_KEY|Duplicate payroll register import/);
+
+      const w2 = await exec(['w2', '--dir', dir, '--json']);
+      assert.equal(w2.code, 0);
+      const parsed = JSON.parse(w2.out) as { w2s: Array<{ box1WagesCents: number }> };
+      assert.equal(parsed.w2s[0]?.box1WagesCents, 500000);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

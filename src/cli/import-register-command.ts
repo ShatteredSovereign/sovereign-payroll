@@ -29,6 +29,18 @@ function detectFormat(filePath: string, explicit: string | undefined): 'csv' | '
   fail('INVALID_INPUT', 'Cannot detect register format; pass --format csv|json.');
 }
 
+function assertNoDuplicateRuns(
+  existing: readonly { readonly runId: string; readonly idempotencyKey: string }[],
+  incoming: readonly { readonly runId: string; readonly idempotencyKey: string; readonly payDate: string }[],
+): void {
+  for (const run of incoming) {
+    if (existing.some((r) => r.runId === run.runId)) fail('INVALID_INPUT', `Pay run already recorded: ${run.runId}`);
+    if (existing.some((r) => r.idempotencyKey === run.idempotencyKey)) {
+      fail('DUPLICATE_IDEMPOTENCY_KEY', `Duplicate payroll register import: ${run.idempotencyKey} (${run.payDate})`);
+    }
+  }
+}
+
 function importRegister(argv: readonly string[], io: PayrollCommandIo): number {
   const parsed = parseFlags(argv, SPEC);
   const payrollDir = resolvePayrollDataDir(null, flagValue(parsed, '--dir') ?? process.cwd());
@@ -44,9 +56,7 @@ function importRegister(argv: readonly string[], io: PayrollCommandIo): number {
     flagVariances: parsed.flags.has('--flag-variances'),
     ...(explicitRunId !== undefined ? { runId: parseId(explicitRunId, '--run-id') } : {}),
   });
-  for (const run of imported.runs) {
-    if (snap.payRuns.some((r) => r.runId === run.runId)) fail('INVALID_INPUT', `Pay run already recorded: ${run.runId}`);
-  }
+  assertNoDuplicateRuns(snap.payRuns, imported.runs);
   const dryRun = parsed.flags.has('--dry-run');
   if (!dryRun) {
     let employees = snap.employees;
