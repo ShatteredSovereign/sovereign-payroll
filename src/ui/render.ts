@@ -1,7 +1,7 @@
-import { PAYROLL_MODULE_MANIFEST } from '../contract/manifest.ts';
 /**
  * Standalone local Web UI HTML renderer for Sovereign Payroll (Flagship Design System).
  */
+import { PAYROLL_MODULE_MANIFEST } from '../contract/manifest.ts';
 import type { PayRunResult } from '../engine/types.ts';
 import type { EntityProfile } from '../profile/types.ts';
 import type { PayrollStoreSnapshot } from '../remittance/types.ts';
