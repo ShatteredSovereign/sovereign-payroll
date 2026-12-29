@@ -81,7 +81,7 @@ function runRegisterRows(snap: PayrollStoreSnapshot): string {
 /** Interactive payroll run register with a per-run stub inspector. */
 export function renderPayrollRunsPanel(snap: PayrollStoreSnapshot): string {
   const inspector = snap.payRuns.length === 0
-    ? '<p class="muted">Record a pay run with <span class="mono">spay</span> to inspect its stubs here.</p>'
+    ? '<p class="muted">Record a pay run to see its pay stubs here.</p>'
     : `<div class="picker" role="group" aria-label="Select a pay run">${runPicker(snap.payRuns)}</div>${snap.payRuns.map(runDetail).join('')}`;
   return [
     '<section class="panel" id="payroll-runs"><h2>Payroll Runs</h2>',
