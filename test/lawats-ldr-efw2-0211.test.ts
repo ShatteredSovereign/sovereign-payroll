@@ -11,6 +11,8 @@ import { generateLawatsCsvFile, generateLawatsTxtFile, roundCentsToWholeDollars 
 import { buildStoreEfw2Packet, buildStoreStateUiPacket } from '../src/filings/store-exports.ts';
 import { resolvePayrollDataDir } from '../src/contract/manifest.ts';
 import { loadPayrollStore, savePayrollStore } from '../src/remittance/store.ts';
+import type { ServerResponse } from 'node:http';
+import { handleExportGet } from '../src/ui/export-route.ts';
 import { exportEfw2, exportStateUi } from '../src/ui/exports.ts';
 import type { EmployeeRecord } from '../src/engine/types.ts';
 import { parseEmployeeForm } from '../src/ui/form-parse.ts';
@@ -163,5 +165,26 @@ describe('0.2.11 LAWATS 512-byte TXT/CSV, LDR RV, AccuWage, UI polish & CPA demo
     assert.ok(sutaTxt.filename.endsWith('.txt') && sutaTxt.body.includes('439126789'));
     const sutaCsv = exportStateUi(dir, { quarter: 1, format: 'csv' }, {});
     assert.ok(sutaCsv.filename.endsWith('.csv') && sutaCsv.body.includes('439126789'));
+    // Cover handleExportGet HTTP routes for /export/efw2 and /export/suta
+    const makeRes = (): { status: number; body: string; res: ServerResponse } => {
+      const box = { status: 0, body: '' };
+      const res = {
+        writeHead: (code: number) => { box.status = code; return res; },
+        end: (chunk?: string) => { box.body = chunk ?? ''; return res; },
+      } as unknown as ServerResponse;
+      return { get status() { return box.status; }, get body() { return box.body; }, res };
+    };
+    const rEfw2 = makeRes();
+    assert.equal(handleExportGet({ path: '/export/efw2', query: new URLSearchParams('mode=la-ldr'), payrollDataDir: dir, vault: {} }, rEfw2.res), true);
+    assert.equal(rEfw2.status, 200);
+    const rEfw2Ssa = makeRes();
+    assert.equal(handleExportGet({ path: '/export/efw2', query: new URLSearchParams('mode=ssa'), payrollDataDir: dir, vault: {} }, rEfw2Ssa.res), true);
+    assert.equal(rEfw2Ssa.status, 200);
+    const rSutaTxt = makeRes();
+    assert.equal(handleExportGet({ path: '/export/suta', query: new URLSearchParams('quarter=1&format=txt&account=1234567'), payrollDataDir: dir, vault: {} }, rSutaTxt.res), true);
+    assert.equal(rSutaTxt.status, 200);
+    const rSutaCsv = makeRes();
+    assert.equal(handleExportGet({ path: '/export/suta', query: new URLSearchParams('quarter=1&format=csv'), payrollDataDir: dir, vault: {} }, rSutaCsv.res), true);
+    assert.equal(rSutaCsv.status, 200);
   });
 });
