@@ -98,6 +98,18 @@ export function buildRvRecord(stateWageCents: number, stateTaxCents: number): st
   return finishRecord(rec);
 }
 
+const LDR_RV_Q_WIDTH = 12;
+const LDR_RV_Q_STARTS: readonly number[] = [3, 15, 27, 39];
+
+/** Louisiana LDR LaWage RV Record: Q1-Q4 L-1 withholding in positions 3-50 (12 digits each, zero-filled). */
+export function buildLdrRvRecord(quarterlyWithholdingCents: readonly [number, number, number, number]): string {
+  const rec = blankRecord();
+  putText(rec, 1, EFW2_W.id, 'RV');
+  for (let i = 0; i < LDR_RV_Q_STARTS.length; i += 1) {
+    putCents(rec, LDR_RV_Q_STARTS[i] ?? 3, LDR_RV_Q_WIDTH, quarterlyWithholdingCents[i] ?? 0);
+  }
+  return finishRecord(rec);
+}
 /** RF Final Record. Positions 3-7 and 17-512 remain blank. */
 export function buildRfRecord(employeeCount: number): string {
   const rec = blankRecord();

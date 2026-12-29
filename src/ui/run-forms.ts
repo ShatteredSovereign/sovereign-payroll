@@ -55,7 +55,7 @@ function exportLinks(snap: PayrollStoreSnapshot): string {
     const id = encodeURIComponent(r.runId);
     return `<p class="export-row">${escapeHtml(r.runId)}: <a href="/export/stubs?runId=${id}">Pay stubs</a> · <a href="/export/nacha?runId=${id}">NACHA</a> · <a href="/export/gl?runId=${id}">GL journal</a></p>`;
   }).join('');
-  return runs + '<p class="export-row"><a href="/export/941?quarter=1">Form 941 Q1</a> · <a href="/export/941?quarter=2">Q2</a> · <a href="/export/941?quarter=3">Q3</a> · <a href="/export/941?quarter=4">Q4</a> · <a href="/export/w2">W-2 / W-3</a></p>';
+  return runs + '<p class="export-row"><a href="/export/941?quarter=1">Form 941 Q1</a> · <a href="/export/941?quarter=2">Q2</a> · <a href="/export/941?quarter=3">Q3</a> · <a href="/export/941?quarter=4">Q4</a> · <a href="/export/w2">W-2 / W-3</a> · <a href="/export/efw2?mode=ssa">EFW2 (SSA)</a> · <a href="/export/efw2?mode=la-ldr">LA W-2 Bulk (LDR)</a></p><p class="export-row">State UI Wage File: <a href="/export/suta?quarter=1&amp;format=txt">Q1 .TXT</a> · <a href="/export/suta?quarter=1&amp;format=csv">Q1 .CSV</a> · <a href="/export/suta?quarter=2&amp;format=txt">Q2 .TXT</a> · <a href="/export/suta?quarter=3&amp;format=txt">Q3 .TXT</a> · <a href="/export/suta?quarter=4&amp;format=txt">Q4 .TXT</a></p>';
 }
 
 /** Run payroll form with optional preview and export links. */

@@ -14,9 +14,14 @@ const QUARTERS: readonly Quarter[] = [1, 2, 3, 4];
 const MONTHS_PER_QUARTER = 3;
 const LOUISIANA = 'LA';
 
-/** Dollars with a leading $ (payroll formatCents omits the symbol). */
+/** Dollars with leading $ and thousands commas (e.g. $1,234.56). */
 export function usd(cents: number): string {
-  return `$${formatCents(cents)}`;
+  const raw = formatCents(cents);
+  const neg = raw.startsWith('-');
+  const unsigned = neg ? raw.slice(1) : raw;
+  const [whole = '0', frac = '00'] = unsigned.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-$' : '$') + grouped + '.' + frac;
 }
 
 function allStubs(runs: readonly PayRunResult[]): readonly PayStub[] {

@@ -86,12 +86,16 @@ function w4Fields(form: ReadonlyMap<string, string>): Partial<EmployeeRecord> {
   const step4a = optionalCents(form, 'w4Step4a');
   const step4b = optionalCents(form, 'w4Step4b');
   const extraState = optionalCents(form, 'stateWithholding');
+  const sCorpHealth = optionalCents(form, 'sCorpHealthAnnual');
   return {
     ...(form.get('w4Step2') === 'on' ? { w4Step2Checkbox: true } : {}),
     ...(step3 !== undefined ? { w4Step3CreditsCents: step3 } : {}),
     ...(step4a !== undefined ? { w4Step4aOtherIncomeCents: step4a } : {}),
     ...(step4b !== undefined ? { w4Step4bDeductionsCents: step4b } : {}),
     ...(extraState !== undefined ? { extraStateWithholdingCents: extraState } : {}),
+    ...(sCorpHealth !== undefined && sCorpHealth > 0
+      ? { isGreaterThan2PercentShareholder: true, sCorpHealthInsuranceAnnualCents: sCorpHealth }
+      : {}),
   };
 }
 

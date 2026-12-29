@@ -61,10 +61,10 @@ function renderSetup(snap: PayrollStoreSnapshot, view: PayrollUiView): string {
 
 /** Renders the standalone Sovereign Payroll dashboard HTML page. */
 export function renderPayrollDashboardHtml(snap: PayrollStoreSnapshot, view: PayrollUiView = {}): string {
-  const badge = snap.companyName + ' · Tax Year ' + String(snap.taxYear) + ' · ' + PAYROLL_MODULE_MANIFEST.moduleContractTag;
+  const badge = snap.companyName + ' · Tax Year ' + String(snap.taxYear);
   const html = [
     renderDashboardStart(snap.companyName, badge),
-    '<main>',
+    '<main data-contract="' + PAYROLL_MODULE_MANIFEST.moduleContractTag + '">',
     renderOverviewPanel(snap),
     renderSetup(snap, view),
     renderPayrollRunsPanel(snap),
