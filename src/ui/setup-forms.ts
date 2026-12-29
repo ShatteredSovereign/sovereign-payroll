@@ -59,7 +59,7 @@ function identityExtras(profile: EntityProfile | null): string[] {
     textInput('parish', 'Parish / county', parish, 'maxlength="80"'),
     textInput('address', 'Address', address, 'maxlength="240"'),
     textInput('industry', 'Industry', industry, 'maxlength="80"'),
-    textInput('fiscalYearEnd', 'Fiscal year end (MM-DD)', yearEnd, 'maxlength="5"'),
+    textInput('fiscalYearEnd', 'Fiscal year end (month-day)', yearEnd, 'maxlength="5"'),
     selectInput('accountingBasis', 'Accounting basis', basis, [['cash', 'Cash'], ['accrual', 'Accrual'], ['hybrid', 'Hybrid']]),
   ];
 }
