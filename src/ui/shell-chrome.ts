@@ -52,7 +52,7 @@ export function renderTopbar(companyBadge: string): string {
   return [
     '<header class="topbar"><div class="brand">',
     renderSovereignCrownSvg(TOPBAR_EMBLEM_SIZE),
-    '<div><div>Sovereign Payroll</div><div class="brand-sub">Loopback-Only 127.0.0.1 · Zero Telemetry</div></div></div>',
+    '<div><div>Sovereign Payroll</div><div class="brand-sub">Works privately offline</div></div></div>',
     '<div class="actions">',
     `<span class="badge">${escapeHtml(companyBadge)}</span>`,
     '<button id="cmd-open" type="button" aria-haspopup="dialog">Quick Jump <span class="kbd">Ctrl+K</span></button>',

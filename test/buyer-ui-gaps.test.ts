@@ -90,7 +90,7 @@ describe('buyer UI gaps: License & Updates and EFTPS deposit packet', () => {
       const html = renderPayrollDashboardHtml(loadPayrollStore(dir));
       for (const needle of [
         'License &amp; Updates', 'id="license-updates"', 'Licensed modules', 'Updates window',
-        EMBEDDED_LICENSE_PUBLIC_KEY, 'Check for Updates', 'name="licenseKey"',
+        'Checked on this computer', 'Check for Updates', 'name="licenseKey"',
         'EFTPS Tax Deposit', 'id="eftps-deposit"', 'Federal Income Tax Withheld',
         'Employee + Employer Social Security', 'Employee + Employer Medicare',
         'Total EFTPS Deposit Amount', '94105', '94005', 'Download EFTPS Deposit Packet',
@@ -98,6 +98,7 @@ describe('buyer UI gaps: License & Updates and EFTPS deposit packet', () => {
       ]) {
         assert.ok(html.includes(needle), needle);
       }
+      assert.equal(html.includes(EMBEDDED_LICENSE_PUBLIC_KEY), false);
       const emptyRoot = mkdtempSync(join(tmpdir(), 'spay-buyer-empty-'));
       try {
         const empty = renderPayrollDashboardHtml(loadPayrollStore(resolvePayrollDataDir(null, emptyRoot)));
@@ -214,7 +215,8 @@ describe('buyer UI gaps: License & Updates and EFTPS deposit packet', () => {
       const html = await (await fetch(server.url)).text();
       assert.equal(fetches, 0);
       assert.ok(html.includes('License &amp; Updates'));
-      assert.ok(html.includes(PUBLIC_RAW));
+      assert.equal(html.includes(PUBLIC_RAW), false);
+      assert.ok(html.includes('Checked on this computer'));
       const csrf = csrfFrom(html);
       const license = await (await fetch(`${server.url}api/license`)).json() as { status: string; publicKey: string };
       assert.equal(license.status, 'community');
