@@ -9,7 +9,7 @@ import { slicePos } from './efw2-layout.ts';
 import {
   buildRaRecord, buildReRecord, buildRoRecord, buildRsRecord, buildRwRecord, needsRoRecord,
 } from './efw2-records.ts';
-import { buildRfRecord, buildRtRecord, buildRuRecord, buildRvRecord } from './efw2-totals.ts';
+import { buildLdrRvRecord, buildRfRecord, buildRtRecord, buildRuRecord, buildRvRecord } from './efw2-totals.ts';
 import type { Efw2EmployeeWage, Efw2Employer } from './efw2-types.ts';
 
 export type { Efw2EmployeeWage, Efw2Employer };
@@ -96,11 +96,28 @@ function stateTotals(employees: readonly Efw2EmployeeWage[]): { wages: number; t
   };
 }
 
+/** State-specific RV record mode for EFW2 generation. */
+export type Efw2RvMode = 'ssa' | 'la-ldr' | 'none';
+
+function buildStateRv(
+  employees: readonly Efw2EmployeeWage[],
+  rvMode: Efw2RvMode | undefined,
+  quarterly: readonly [number, number, number, number] | undefined,
+): string | undefined {
+  const mode = rvMode ?? 'ssa';
+  if (mode === 'none') return undefined;
+  if (mode === 'la-ldr') return buildLdrRvRecord(quarterly ?? [0, 0, 0, 0]);
+  const totals = stateTotals(employees);
+  return buildRvRecord(totals.wages, totals.tax);
+}
+
 /** Generates a complete SSA EFW2 512-byte fixed-width flat file (CRLF delimited). */
 export function generateEfw2File(options: {
   taxYear: TaxYear;
   employer: Efw2Employer;
   employees: readonly Efw2EmployeeWage[];
+  rvMode?: Efw2RvMode;
+  quarterlyStateWithholdingCents?: readonly [number, number, number, number];
 }): string {
   if (options.employees.length === 0) fail('INVALID_INPUT', 'EFW2 generation requires at least one employee wage record.');
   const employees = options.employees.map((emp) => withEmployerAccount(emp, options.employer));
@@ -108,14 +125,14 @@ export function generateEfw2File(options: {
   const rt = buildRtRecord(employees);
   assertRtCrossFoot(rt, employees);
   const ru = optionalRuRecord(optional, options.taxYear);
-  const totals = stateTotals(employees);
+  const rv = buildStateRv(employees, options.rvMode, options.quarterlyStateWithholdingCents);
   const lines = [
     buildRaRecord(options.employer),
     buildReRecord(options.employer, options.taxYear),
     ...employees.flatMap((emp) => employeeBlock(emp, options.taxYear)),
     rt,
     ...(ru !== undefined ? [ru] : []),
-    buildRvRecord(totals.wages, totals.tax),
+    ...(rv !== undefined ? [rv] : []),
     buildRfRecord(employees.length),
   ];
   return lines.join('\r\n') + '\r\n';

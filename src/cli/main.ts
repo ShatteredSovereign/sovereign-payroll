@@ -10,7 +10,7 @@ import { runCheckUpdateCommand, type RegistryFetcher } from './check-update.ts';
 import { ISSUES_URL, showStarLinks, STAR_LINKS_HELP, type TerminalFacts } from './star-links.ts';
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from './update-notice.ts';
 import {
-  handleContractorCli, handleEmployeeCli, handleFutaCli, handlePayrollCli, handleProfileCli, handleRunCli, handleW2Cli,
+  handleContractorCli, handleEfw2Cli, handleEmployeeCli, handleFutaCli, handlePayrollCli, handleProfileCli, handleRunCli, handleSutaCli, handleW2Cli,
 } from './employee-commands.ts';
 import {
   BILLING_HELP, handleLicenseCli, LICENSE_HELP, renderBillingCommand, renderSupportInfoCommand, SUPPORT_INFO_HELP,
@@ -48,6 +48,8 @@ function formatHelp(facts: TerminalFacts): string {
     '  spay run --dir <path> --run-id <id> --pay-date <YYYY-MM-DD> --period-start <YYYY-MM-DD> --period-end <YYYY-MM-DD> [--employee <id>] [--hours <id>=<h>] [--overtime <id>=<h>] [--supplemental-cents <id>=<cents>] [--s-corp-health-cents <id>=<cents>] [--futa-credit-reduction-ppm <ST>=<ppm>] [--period-key <key>] [--dry-run]',
     '  spay payroll import-register --dir <path> --file <path> [--format csv|json] [--run-id <id>] [--flag-variances] [--dry-run] [--json]',
     '  spay w2 --dir <path> [--json]',
+  '  spay efw2 --dir <path> [--mode ssa|la-ldr|none] [--out <file>]',
+  '  spay suta --dir <path> --quarter 1|2|3|4 [--format txt|csv] [--state-account <id>] [--out <file>]',
     '  spay futa --dir <path> [--credit-reduction-ppm <ST>=<ppm>] [--json]',
     '  spay contractor add --dir <path> --id <id> --name <name> --tin-last4 <dddd> --state <XX> [--json]',
     '  spay contractor list --dir <path> [--json]',
@@ -141,6 +143,8 @@ const COMMANDS: ReadonlyMap<string, CommandHandler> = new Map<string, CommandHan
   ['run', (argv, io) => handleRunCli(argv.slice(1), io)],
   ['payroll', (argv, io) => handlePayrollCli(argv.slice(1), io)],
   ['w2', (argv, io) => handleW2Cli(argv.slice(1), io)],
+  ['efw2', (argv, io) => handleEfw2Cli(argv.slice(1), io)],
+  ['suta', (argv, io) => handleSutaCli(argv.slice(1), io)],
   ['futa', (argv, io) => handleFutaCli(argv.slice(1), io)],
   ['contractor', (argv, io) => handleContractorCli(argv.slice(1), io)],
 ]);

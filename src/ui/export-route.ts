@@ -4,7 +4,7 @@
 import type { ServerResponse } from 'node:http';
 import { PayrollError } from '../core/errors.ts';
 import type { VaultKeyOptions } from '../storage/vault-key.ts';
-import { exportEftpsPacket, exportForm941, exportGlJournal, exportNacha, exportPayStubs, exportW2, type ExportPacket } from './exports.ts';
+import { exportEftpsPacket, exportEfw2, exportForm941, exportGlJournal, exportNacha, exportPayStubs, exportStateUi, exportW2, type ExportPacket } from './exports.ts';
 import { sendDownload, sendJson } from './http-util.ts';
 
 const HTTP_BAD_REQUEST = 400;
@@ -22,13 +22,27 @@ function runExport(path: string, runId: string, payrollDataDir: string, vault: V
   return null;
 }
 
+function quarterExport(path: string, query: URLSearchParams, payrollDataDir: string, vault: VaultKeyOptions): ExportPacket | null {
+  const quarter = quarterOf(query.get('quarter'));
+  if (quarter === null) return null;
+  if (path === '/export/941') return exportForm941(payrollDataDir, quarter, vault);
+  if (path === '/export/suta') {
+    const fmt = query.get('format') === 'csv' ? 'csv' : 'txt';
+    const acct = query.get('account') ?? undefined;
+    return exportStateUi(payrollDataDir, { quarter, format: fmt, ...(acct !== undefined ? { stateAccountNumber: acct } : {}) }, vault);
+  }
+  return null;
+}
+
 function packetFor(path: string, query: URLSearchParams, payrollDataDir: string, vault: VaultKeyOptions): ExportPacket | null {
   const runPacket = runExport(path, query.get('runId') ?? '', payrollDataDir, vault);
   if (runPacket !== null) return runPacket;
   if (path === '/export/w2') return exportW2(payrollDataDir, vault);
-  if (path !== '/export/941') return null;
-  const quarter = quarterOf(query.get('quarter'));
-  return quarter === null ? null : exportForm941(payrollDataDir, quarter, vault);
+  if (path === '/export/efw2') {
+    const mode = query.get('mode') === 'la-ldr' ? 'la-ldr' : 'ssa';
+    return exportEfw2(payrollDataDir, mode, vault);
+  }
+  return quarterExport(path, query, payrollDataDir, vault);
 }
 
 /** Export request context for a single GET. */

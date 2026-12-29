@@ -44,7 +44,7 @@ const OPTIONAL_CENTS_FLAGS: ReadonlyMap<string, keyof EmployeeRecord> = new Map<
 
 const ADD_SPEC: FlagSpec = {
   valueFlags: new Set([
-    '--dir', '--id', '--name', '--ssn-last4', '--pay-type', '--rate-cents', '--frequency',
+    '--dir', '--id', '--name', '--ssn', '--ssn-last4', '--pay-type', '--rate-cents', '--frequency',
     '--filing-status', '--state', '--suta-rate-ppm', '--age', '--hsa-coverage', '--employee-count',
     '--state-allowances', '--la-l4-code',
     ...OPTIONAL_CENTS_FLAGS.keys(),
@@ -204,5 +204,5 @@ export function handleRunCli(argv: readonly string[], io: PayrollCommandIo): num
 /** Handles `spay profile` with fail-closed identifier masking. */
 export { handleProfileCli } from './profile-command.ts';
 export { handleContractorCli } from './contractor-commands.ts';
-export { handleFutaCli, handleW2Cli } from './filing-commands.ts';
+export { handleEfw2Cli, handleFutaCli, handleSutaCli, handleW2Cli } from './filing-commands.ts';
 export { handlePayrollCli } from './import-register-command.ts';

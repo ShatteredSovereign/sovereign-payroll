@@ -9,8 +9,14 @@ import type { PayRunResult } from '../engine/types.ts';
 import type { PayrollStoreSnapshot } from '../remittance/types.ts';
 import { escapeHtml } from './brand.ts';
 
+/** Dollars with leading $ and thousands commas (e.g. $1,234.56). */
 function usd(cents: number): string {
-  return `$${formatCents(cents)}`;
+  const raw = formatCents(cents);
+  const neg = raw.startsWith('-');
+  const unsigned = neg ? raw.slice(1) : raw;
+  const [whole = '0', frac = '00'] = unsigned.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-$' : '$') + grouped + '.' + frac;
 }
 
 function line(label: string, value: string, cls = ''): string {

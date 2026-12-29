@@ -3,6 +3,8 @@
  */
 import { fail } from '../core/errors.ts';
 import { buildEftpsRunDepositPacket } from '../filings/eftps-deposit.ts';
+import { buildStoreEfw2Packet, buildStoreStateUiPacket } from '../filings/store-exports.ts';
+import type { Efw2RvMode } from '../filings/efw2.ts';
 import { generateNachaFile, type NachaDepositEntry } from '../filings/nacha.ts';
 import { buildForm941Workpaper, buildW2W3Workpaper } from '../filings/workpapers.ts';
 import { buildPayRunAccrualJournal } from '../remittance/gl-reconcile.ts';
@@ -103,4 +105,30 @@ export function exportGlJournal(payrollDataDir: string, runId: string, vault: Va
   const snap = loadPayrollStore(payrollDataDir, vault);
   const run = findRun(snap, runId);
   return jsonPacket(`gl-journal-${run.runId}.json`, buildPayRunAccrualJournal(run));
+}
+
+/** Builds an SSA or Louisiana LDR EFW2 512-byte upload file (requires full SSNs). */
+export function exportEfw2(payrollDataDir: string, mode: Efw2RvMode, vault: VaultKeyOptions): ExportPacket {
+  return buildStoreEfw2Packet(loadPayrollStore(payrollDataDir, vault), mode);
+}
+
+/** Options for exporting a quarterly State UI wage file. */
+export interface StateUiExportOptions {
+  readonly quarter: 1 | 2 | 3 | 4;
+  readonly format: 'txt' | 'csv';
+  readonly stateAccountNumber?: string;
+}
+
+/** Builds a quarterly State UI wage upload file (LAWATS for LA, ICESA for other states). */
+export function exportStateUi(
+  payrollDataDir: string,
+  options: StateUiExportOptions,
+  vault: VaultKeyOptions,
+): ExportPacket {
+  return buildStoreStateUiPacket(
+    loadPayrollStore(payrollDataDir, vault),
+    options.quarter,
+    options.format,
+    options.stateAccountNumber,
+  );
 }

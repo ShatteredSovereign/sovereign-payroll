@@ -4,6 +4,8 @@
  */
 import { resolvePayrollDataDir } from '../contract/manifest.ts';
 import { fail } from '../core/errors.ts';
+import { writeFileSync } from 'node:fs';
+import { buildStoreEfw2Packet, buildStoreStateUiPacket } from '../filings/store-exports.ts';
 import { buildForm940Workpaper, buildW2W3Workpaper } from '../filings/workpapers.ts';
 import { loadPayrollStore } from '../remittance/store.ts';
 import { runGuarded, type PayrollCommandIo } from './cli-io.ts';
@@ -67,4 +69,61 @@ export function handleW2Cli(argv: readonly string[], io: PayrollCommandIo): numb
 /** Handles `spay futa`. */
 export function handleFutaCli(argv: readonly string[], io: PayrollCommandIo): number {
   return runGuarded(() => emitFuta(argv, io), io);
+}
+
+const EFW2_SPEC: FlagSpec = {
+  valueFlags: new Set(['--dir', '--mode', '--out']),
+  repeatableFlags: new Set(),
+  booleanFlags: new Set(),
+};
+
+const SUTA_SPEC: FlagSpec = {
+  valueFlags: new Set(['--dir', '--quarter', '--format', '--state-account', '--out']),
+  repeatableFlags: new Set(),
+  booleanFlags: new Set(),
+};
+
+function emitOutput(body: string, outPath: string | undefined, io: PayrollCommandIo): void {
+  if (outPath !== undefined) {
+    writeFileSync(outPath, body, 'utf8');
+    io.stdout(JSON.stringify({ written: outPath, bytes: Buffer.byteLength(body, 'utf8') }));
+    return;
+  }
+  io.stdout(body);
+}
+
+/** Handles `spay efw2` (SSA or Louisiana LDR LaWage 512-byte W-2 upload file). */
+export function handleEfw2Cli(argv: readonly string[], io: PayrollCommandIo): number {
+  return runGuarded(() => {
+    const parsed = parseFlags(argv, EFW2_SPEC);
+    const snap = loadPayrollStore(payrollDirFrom(parsed));
+    const modeRaw = flagValue(parsed, '--mode') ?? 'ssa';
+    if (modeRaw !== 'ssa' && modeRaw !== 'la-ldr' && modeRaw !== 'none') {
+      fail('INVALID_INPUT', '--mode must be ssa, la-ldr, or none.');
+    }
+    const packet = buildStoreEfw2Packet(snap, modeRaw);
+    emitOutput(packet.body, flagValue(parsed, '--out'), io);
+    return 0;
+  }, io);
+}
+
+const VALID_QUARTERS: ReadonlySet<string> = new Set(['1', '2', '3', '4']);
+
+function parseQuarterArg(raw: string): 1 | 2 | 3 | 4 {
+  if (!VALID_QUARTERS.has(raw)) fail('INVALID_INPUT', '--quarter must be 1, 2, 3, or 4.');
+  return Number(raw) as 1 | 2 | 3 | 4;
+}
+
+/** Handles `spay suta` (Louisiana LAWATS 512-byte/CSV or ICESA quarterly UI wage file). */
+export function handleSutaCli(argv: readonly string[], io: PayrollCommandIo): number {
+  return runGuarded(() => {
+    const parsed = parseFlags(argv, SUTA_SPEC);
+    const snap = loadPayrollStore(payrollDirFrom(parsed));
+    const quarter = parseQuarterArg(flagValue(parsed, '--quarter') ?? '1');
+    const fmtRaw = flagValue(parsed, '--format') ?? 'txt';
+    if (fmtRaw !== 'txt' && fmtRaw !== 'csv') fail('INVALID_INPUT', '--format must be txt or csv.');
+    const packet = buildStoreStateUiPacket(snap, quarter, fmtRaw, flagValue(parsed, '--state-account'));
+    emitOutput(packet.body, flagValue(parsed, '--out'), io);
+    return 0;
+  }, io);
 }

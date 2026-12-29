@@ -1,7 +1,7 @@
+import { PAYROLL_MODULE_MANIFEST } from '../contract/manifest.ts';
 /**
  * Standalone local Web UI HTML renderer for Sovereign Payroll (Flagship Design System).
  */
-import { PAYROLL_MODULE_MANIFEST } from '../contract/manifest.ts';
 import type { PayRunResult } from '../engine/types.ts';
 import type { EntityProfile } from '../profile/types.ts';
 import type { PayrollStoreSnapshot } from '../remittance/types.ts';
@@ -61,10 +61,10 @@ function renderSetup(snap: PayrollStoreSnapshot, view: PayrollUiView): string {
 
 /** Renders the standalone Sovereign Payroll dashboard HTML page. */
 export function renderPayrollDashboardHtml(snap: PayrollStoreSnapshot, view: PayrollUiView = {}): string {
-  const badge = snap.companyName + ' · Tax Year ' + String(snap.taxYear) + ' · ' + PAYROLL_MODULE_MANIFEST.moduleContractTag;
+  const badge = snap.companyName + ' · Tax Year ' + String(snap.taxYear);
   const html = [
     renderDashboardStart(snap.companyName, badge),
-    '<main>',
+    '<main data-contract="' + PAYROLL_MODULE_MANIFEST.moduleContractTag + '">',
     renderOverviewPanel(snap),
     renderSetup(snap, view),
     renderPayrollRunsPanel(snap),
