@@ -83,7 +83,7 @@ function importedRun(header: RegisterRow, stubs: readonly PayStub[], taxYear: Ta
   assertPayPeriodDates(periodStart, periodEnd, payDate);
   if (stubs.length === 0) fail('INVALID_INPUT', `Imported run ${runId} has no employee rows.`);
   const totals = summarize(stubs);
-  const digest = createHash('sha256').update(JSON.stringify({ payDate, periodStart, periodEnd, stubs })).digest('hex');
+  const digest = createHash('sha256').update(JSON.stringify({ payDate, stubs })).digest('hex');
   const run: PayRunResult = {
     schemaVersion: '1.0.0',
     idempotencyKey: `import:${digest.slice(0, IDEMPOTENCY_HEX_LEN)}`,

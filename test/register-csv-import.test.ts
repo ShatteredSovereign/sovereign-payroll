@@ -423,7 +423,7 @@ describe('register re-import deduplication (FM-024)', () => {
       const csv2 = join(dir, 'reg2.csv');
       const hdr = 'runId,payDate,periodStart,periodEnd,employeeId,grossPay,federalIncomeTax,employeeSs,employeeMedicare,netPay,employerSs,employerMedicare,employerFuta\n';
       writeFileSync(csv1, hdr + 'REG01,2026-01-31,2026-01-01,2026-01-31,E1,5000.00,600.00,310.00,72.50,4017.50,310.00,72.50,30.00\n');
-      writeFileSync(csv2, hdr + 'ALT99,2026-01-31,2026-01-01,2026-01-31,E1,5000.00,600.00,310.00,72.50,4017.50,310.00,72.50,30.00\n');
+      writeFileSync(csv2, hdr + 'ALT99,2026-01-31,2026-01-31,2026-01-31,E1,5000.00,600.00,310.00,72.50,4017.50,310.00,72.50,30.00\n');
 
       const first = await exec(['payroll', 'import-register', '--dir', dir, '--file', csv1, '--json']);
       assert.equal(first.code, 0, first.err);
