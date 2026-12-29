@@ -61,19 +61,20 @@ export function communityLicenseStatus(): ActiveLicenseStatus {
 export function renderLicenseForm(
   status: ActiveLicenseStatus,
   csrf: string,
-  publicKey: string = EMBEDDED_LICENSE_PUBLIC_KEY,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Retained to preserve the existing function signature for callers.
+  _publicKey: string = EMBEDDED_LICENSE_PUBLIC_KEY,
   update?: CheckUpdateResult,
 ): string {
   return [
     `<section class="panel" id="${LICENSE_PANEL_ID}" data-testid="license-updates"><h2>License &amp; Updates</h2>`,
-    '<p class="hint">Offline Ed25519 SOV1 activation. This panel never phones home and never prints the raw key or email.</p>',
+    '<p class="hint">Activate your license without an internet connection. This screen does not contact our servers.</p>',
     row('Status', status.status),
     row('Tier', status.tier),
     row('Licensed modules', licensedModules(status)),
     row('License type', status.licenseType),
     row('Updates window', updatesWindow(status)),
     row('Key fingerprint', display(status.keyFingerprint)),
-    row('Embedded production Ed25519 verification key', publicKey),
+    row('License verification', 'Checked on this computer'),
     `<p class="muted">${escapeHtml(status.notice)}</p>`,
     '<form method="post" action="/license/activate" class="setup-form">', csrfField(csrf),
     '<label>SOV1 license key<input name="licenseKey" type="password" autocomplete="off" maxlength="4096" required/></label>',

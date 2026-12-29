@@ -212,7 +212,8 @@ describe('spay license CLI and UI', () => {
       assert.match(html, /License &amp; Updates/);
       assert.match(html, /name="licenseKey"/);
       assert.match(html, /Check for Updates/);
-      assert.match(html, new RegExp(PUBLIC_RAW));
+      assert.equal(html.includes(PUBLIC_RAW), false);
+      assert.match(html, /Checked on this computer/);
       const before = await (await fetch(`${server.url}api/license`)).json() as { status: string };
       assert.equal(before.status, 'community');
       const csrf = /name="csrf" value="([0-9a-f]+)"/.exec(html)?.[1] ?? '';

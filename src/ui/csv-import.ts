@@ -55,11 +55,32 @@ function parseCsvRows(text: string): string[][] {
   return state.rows.filter((r) => r.some((c) => c.trim().length > 0));
 }
 
+const HEADER_LABELS: ReadonlyMap<string, string> = new Map([
+  ['id', 'Employee ID'], ['fullName', 'Full name'], ['ssn', 'SSN'], ['payType', 'Pay type'],
+  ['rate', 'Rate'], ['payFrequency', 'Pay frequency'], ['filingStatus', 'Filing status'], ['stateCode', 'State'],
+  ['w4Step2', 'W-4 step 2'], ['w4Step3', 'W-4 step 3'], ['w4Step4a', 'W-4 step 4a'], ['w4Step4b', 'W-4 step 4b'],
+  ['stateWithholding', 'State withholding'], ['routingNumber', 'Bank routing number'],
+  ['accountNumber', 'Bank account number'], ['accountType', 'Bank account type'],
+]);
+
+function addHeader(map: Map<string, number>, key: string, index: number): void {
+  const label = HEADER_LABELS.get(key);
+  if (label !== undefined && map.has(key)) {
+    fail('INVALID_INPUT', 'The spreadsheet lists the same column more than once: ' + label + '.');
+  }
+  map.set(key, index);
+}
+
 function headerIndex(headers: readonly string[]): ReadonlyMap<string, number> {
   const map = new Map<string, number>();
-  headers.forEach((h, i) => { map.set(h.trim(), i); });
+  const aliases = new Map([...HEADER_LABELS].map(([key, label]) => [label.toLowerCase(), key]));
+  headers.forEach((h, i) => {
+    const name = h.trim().replace(/^\uFEFF/, '');
+    const key = aliases.get(name.toLowerCase()) ?? name;
+    addHeader(map, key, i);
+  });
   for (const need of REQUIRED_HEADERS) {
-    if (!map.has(need)) fail('INVALID_INPUT', `CSV missing column: ${need}`);
+    if (!map.has(need)) fail('INVALID_INPUT', 'The spreadsheet is missing the column: ' + (HEADER_LABELS.get(need) ?? need) + '.');
   }
   return map;
 }

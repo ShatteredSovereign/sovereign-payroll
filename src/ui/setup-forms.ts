@@ -117,7 +117,7 @@ export function renderEmployeeForm(snap: PayrollStoreSnapshot, csrf: string): st
     selectInput('accountType', 'Account type', 'checking', [['checking', 'Checking'], ['savings', 'Savings']]),
     '<button type="submit" class="btn-accent">Save employee</button></form>',
     '<form method="post" action="/setup/employee/import" class="setup-form">', csrfField(csrf),
-    '<label>CSV import<textarea name="csv" rows="6" maxlength="200000" placeholder="id,fullName,ssn,payType,rate,payFrequency,filingStatus,stateCode"></textarea></label>',
+    '<label>CSV import<textarea name="csv" rows="6" maxlength="200000" placeholder="Employee ID,Full name,SSN,Pay type,Rate,Pay frequency,Filing status,State"></textarea></label>',
     '<button type="submit">Import employees</button></form></section>',
   ].join('');
 }
