@@ -224,7 +224,7 @@ describe('portal-ready filing packets (EFW2, ICESA, NACHA, 941/940/W-2/1099-NEC,
 
   it('builds Form 941, 940, W-2/W-3, 1099-NEC workpapers and EFTPS / LaTAP / 50-state Portal Entry Sheets', () => {
     const w941 = buildForm941Workpaper(2026, 1, [run]);
-    assert.equal(w941.line1EmployeeCount, 2);
+    assert.equal(w941.line1EmployeeCount, 0);
     assert.ok(w941.line6TotalTaxesCents > 0);
 
     const w940 = buildForm940Workpaper(2026, [run]);
@@ -251,20 +251,20 @@ describe('portal-ready filing packets (EFW2, ICESA, NACHA, 941/940/W-2/1099-NEC,
     assert.equal(necWp.totalReportedCents, 100_000);
 
     const eftps = buildEftps941Sheet(2026, 1, [run]);
-    assert.equal(eftps.totalRemittanceCents, w941.line6TotalTaxesCents);
+    assert.equal(eftps.totalRemittanceCents, w941.line10TotalTaxesAfterAdjustmentsCents);
     assert.ok(eftps.zeroCustodyNotice.includes('never holds'));
 
     const laL1 = buildStateWithholdingSheet({ stateCode: 'LA', taxYear: 2026, quarter: 1, runs: [run] });
     assert.equal(laL1.portalName, 'Louisiana Taxpayer Access Point (LaTAP)');
     assert.ok(laL1.lines.some((line) => line.formatted.includes(',')));
     const laL3 = buildLouisianaLaTapSheet({ taxYear: 2026, filingType: 'L-3', runs: [run] });
-    assert.equal(laL3.dueDate, '2027-01-31');
+    assert.equal(laL3.dueDate, '2027-02-01');
 
     const caWh = buildStateWithholdingSheet({ stateCode: 'CA', taxYear: 2026, quarter: 2, runs: [run] });
     assert.equal(caWh.jurisdiction, 'CA');
     const laSuta = buildStateSutaSheet({ stateCode: 'LA', taxYear: 2026, quarter: 1, runs: [run] });
     assert.equal(laSuta.portalUrl, 'https://www.louisianaworks.net/hire');
     const caSuta = buildStateSutaSheet({ stateCode: 'CA', taxYear: 2026, quarter: 4, runs: [run] });
-    assert.equal(caSuta.dueDate, '2027-01-31');
+    assert.equal(caSuta.dueDate, '2027-02-01');
   });
 });

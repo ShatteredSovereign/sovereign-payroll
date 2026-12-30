@@ -51,7 +51,12 @@ export interface EmployeeRecord {
   readonly rateCents: number;
   readonly payFrequency: PayFrequency;
   readonly filingStatus: FilingStatus;
+  /** Optional state withholding filing status; defaults to the federal W-4 status. */
+  readonly stateFilingStatus?: FilingStatus;
   readonly stateCode: StateCode;
+  readonly streetAddress?: string;
+  readonly city?: string;
+  readonly zipCode?: string;
   readonly employerSutaRatePpm?: number;
   readonly employerEmployeeCount?: number;
   readonly ageYears?: number;

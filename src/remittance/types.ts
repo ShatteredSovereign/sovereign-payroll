@@ -75,6 +75,15 @@ export interface PayrollStoreSnapshot {
   readonly dba?: string;
   readonly entityType?: string;
   readonly stateCode?: StateCode;
+  readonly streetAddress?: string;
+  readonly city?: string;
+  readonly zipCode?: string;
+  readonly contactName?: string;
+  readonly contactEmail?: string;
+  readonly contactPhone?: string;
+  readonly ssaUserId?: string;
+  readonly stateUiAccountNumber?: string;
+  readonly stateWithholdingAccountNumber?: string;
   readonly payFrequency?: PayFrequency;
   readonly defaultPayMethod?: 'direct_deposit' | 'check';
   readonly bankRoutingNumber?: string;

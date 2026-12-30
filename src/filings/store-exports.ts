@@ -1,14 +1,16 @@
 /**
  * Store-backed EFW2 (SSA / Louisiana LDR) and State UI (LAWATS / ICESA) file builders.
- * Enforces full 9-digit SSNs on every employee before emitting any government upload file.
+ * Enforces full 9-digit SSNs and entered employer/employee identity; never invents defaults.
  */
 import { fail } from '../core/errors.ts';
 import type { EmployeeRecord, PayRunResult } from '../engine/types.ts';
 import type { PayrollStoreSnapshot } from '../remittance/types.ts';
 import type { StateCode } from '../tax-tables/types.ts';
 import { validateEfw2AccuWage } from './efw2-accuwage.ts';
-import { generateEfw2File, type Efw2RvMode } from './efw2.ts';
-import type { Efw2EmployeeWage, Efw2Employer } from './efw2-types.ts';
+import { generateEfw2File, type Efw2EmployeeWage, type Efw2RvMode } from './efw2.ts';
+import {
+  requireEfw2Employer, requireEmployeeAddress, requireStateUiAccount, requireSubmitterEmail,
+} from './filing-identity.ts';
 import { generateSutaCsv, generateIcesaFile, type IcesaEmployeeQuarter } from './icesa.ts';
 import { generateLawatsCsvFile, generateLawatsTxtFile, type LawatsEmployeeQuarter } from './lawats.ts';
 import { buildW2W3Workpaper } from './workpapers.ts';
@@ -21,7 +23,6 @@ export interface FilingFilePacket {
 }
 
 const SSN_9 = /^\d{9}$/;
-const DEFAULT_LA_EAN = '0000000';
 
 function requireFullSsn(emp: EmployeeRecord | undefined, id: string, name: string): string {
   const raw = emp?.ssn?.replaceAll(/\D/g, '') ?? '';
@@ -33,23 +34,8 @@ function requireFullSsn(emp: EmployeeRecord | undefined, id: string, name: strin
 
 function splitName(fullName: string): { firstName: string; lastName: string } {
   const parts = fullName.trim().split(/\s+/).filter((p) => p.length > 0);
-  if (parts.length <= 1) return { firstName: parts[0] ?? 'EMPLOYEE', lastName: parts[0] ?? 'EMPLOYEE' };
-  return { firstName: parts.slice(0, -1).join(' '), lastName: parts.at(-1) ?? 'EMPLOYEE' };
-}
-
-function employerForEfw2(snap: PayrollStoreSnapshot): Efw2Employer {
-  const ein = (snap.ein ?? '').replaceAll(/\D/g, '');
-  if (ein.length !== 9) fail('INVALID_INPUT', '9-digit company EIN is required in Company Setup before generating EFW2.');
-  return {
-    ein,
-    legalName: snap.companyName,
-    streetAddress: '100 Main St',
-    city: 'Lake Charles',
-    stateCode: snap.stateCode ?? 'LA',
-    zipCode: '70601',
-    contactName: snap.companyName,
-    contactEmail: 'payroll@localhost',
-  };
+  if (parts.length <= 1) return { firstName: parts[0] ?? '', lastName: parts[0] ?? '' };
+  return { firstName: parts.slice(0, -1).join(' '), lastName: parts.at(-1) ?? '' };
 }
 
 function quarterlyStateTax(runs: readonly PayRunResult[]): [number, number, number, number] {
@@ -66,17 +52,19 @@ function quarterlyStateTax(runs: readonly PayRunResult[]): [number, number, numb
 
 function efw2WagesFromStore(snap: PayrollStoreSnapshot): Efw2EmployeeWage[] {
   const byId = new Map(snap.employees.map((e) => [e.id, e] as const));
-  const wp = buildW2W3Workpaper(snap.taxYear, snap.payRuns);
+  const wp = buildW2W3Workpaper(snap.taxYear, snap.payRuns, snap.employees);
   return wp.w2s.map((w) => {
     const emp = byId.get(w.employeeId);
     const ssn = requireFullSsn(emp, w.employeeId, w.fullName);
+    const address = requireEmployeeAddress(emp, w.fullName);
     const { firstName, lastName } = splitName(w.fullName);
+    if (!emp?.stateCode) fail('INVALID_INPUT', `Employee Setup for ${w.fullName}: work state is required.`);
     return {
-      ssn, firstName, lastName,
+      ssn, firstName, lastName, ...address,
       wagesCents: w.box1WagesCents, fedWithheldCents: w.box2FedWithheldCents,
       ssWagesCents: w.box3SsWagesCents, ssTaxCents: w.box4SsTaxCents,
       medicareWagesCents: w.box5MedicareWagesCents, medicareTaxCents: w.box6MedicareTaxCents,
-      stateCode: emp?.stateCode ?? snap.stateCode ?? 'LA',
+      stateCode: emp.stateCode,
       stateWagesCents: w.box16StateWagesCents, stateTaxCents: w.box17StateTaxCents,
     };
   });
@@ -84,7 +72,10 @@ function efw2WagesFromStore(snap: PayrollStoreSnapshot): Efw2EmployeeWage[] {
 
 /** Builds an SSA or Louisiana LDR LaWage EFW2 512-byte upload file from the payroll store. */
 export function buildStoreEfw2Packet(snap: PayrollStoreSnapshot, mode: Efw2RvMode = 'ssa'): FilingFilePacket {
-  const employer = employerForEfw2(snap);
+  const employer = requireEfw2Employer(snap);
+  if (mode === 'la-ldr' && (snap.stateWithholdingAccountNumber ?? '').trim().length === 0) {
+    fail('INVALID_INPUT', 'Fill in Company Setup: state withholding account number before creating this filing.');
+  }
   const employees = efw2WagesFromStore(snap);
   const body = generateEfw2File({
     taxYear: snap.taxYear, employer, employees, rvMode: mode,
@@ -126,7 +117,7 @@ interface StateUiCtx {
   readonly ein: string;
   readonly stateCode: StateCode;
   readonly rows: readonly QuarterAgg[];
-  readonly account: string | undefined;
+  readonly account: string;
 }
 
 function buildLaStateUi(ctx: StateUiCtx): FilingFilePacket {
@@ -135,8 +126,8 @@ function buildLaStateUi(ctx: StateUiCtx): FilingFilePacket {
   }));
   const input = {
     taxYear: ctx.snap.taxYear, quarter: ctx.quarter, employerEin: ctx.ein,
-    laAccountNumber: ctx.account ?? DEFAULT_LA_EAN, employerName: ctx.snap.companyName,
-    submitterEmail: 'payroll@localhost', employees: laEmployees,
+    laAccountNumber: ctx.account, employerName: ctx.snap.companyName,
+    submitterEmail: requireSubmitterEmail(ctx.snap), employees: laEmployees,
   };
   const body = ctx.format === 'csv' ? generateLawatsCsvFile(input) : generateLawatsTxtFile(input);
   const contentType = ctx.format === 'csv' ? 'text/csv; charset=utf-8' : 'text/plain; charset=utf-8';
@@ -149,7 +140,7 @@ function buildGenericStateUi(ctx: StateUiCtx): FilingFilePacket {
   }));
   const input = {
     taxYear: ctx.snap.taxYear, quarter: ctx.quarter, stateCode: ctx.stateCode, employerEin: ctx.ein,
-    stateAccountNumber: ctx.account ?? DEFAULT_LA_EAN, employerName: ctx.snap.companyName, employees: icesaRows,
+    stateAccountNumber: ctx.account, employerName: ctx.snap.companyName, employees: icesaRows,
   };
   const body = ctx.format === 'csv' ? generateSutaCsv(input) : generateIcesaFile(input);
   const contentType = ctx.format === 'csv' ? 'text/csv; charset=utf-8' : 'text/plain; charset=utf-8';
@@ -164,9 +155,10 @@ export function buildStoreStateUiPacket(
   stateAccountNumber?: string,
 ): FilingFilePacket {
   const ein = (snap.ein ?? '').replaceAll(/\D/g, '');
-  if (ein.length !== 9) fail('INVALID_INPUT', '9-digit company EIN is required in Company Setup before generating State UI wage file.');
-  const stateCode: StateCode = snap.stateCode ?? 'LA';
+  if (ein.length !== 9) fail('INVALID_INPUT', 'Fill in Company Setup: 9-digit EIN before generating a state wage file.');
+  if (snap.stateCode === undefined) fail('INVALID_INPUT', 'Fill in Company Setup: state before generating a state wage file.');
+  const account = requireStateUiAccount(snap, stateAccountNumber);
   const rows = aggregateQuarterEmployees(snap, quarter);
-  const ctx: StateUiCtx = { snap, quarter, format, ein, stateCode, rows, account: stateAccountNumber };
-  return stateCode === 'LA' ? buildLaStateUi(ctx) : buildGenericStateUi(ctx);
+  const ctx: StateUiCtx = { snap, quarter, format, ein, stateCode: snap.stateCode, rows, account };
+  return snap.stateCode === 'LA' ? buildLaStateUi(ctx) : buildGenericStateUi(ctx);
 }

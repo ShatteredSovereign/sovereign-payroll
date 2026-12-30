@@ -8,6 +8,7 @@ import type { PayRunResult } from '../engine/types.ts';
 import { getStateTaxRule } from '../tax-tables/states.ts';
 import type { StateCode, TaxYear } from '../tax-tables/types.ts';
 import { buildForm941Workpaper } from './workpapers.ts';
+import { form941DueDate, nextIrsBusinessDay } from './irs-calendar.ts';
 
 /** Single labeled box amount on a government portal entry sheet. */
 export interface PortalEntryLine {
@@ -33,15 +34,6 @@ export interface PortalEntrySheet {
 const ZERO_CUSTODY_NOTICE =
   'Employer remits directly on the official government portal using their own bank account. Sovereign Payroll never holds or transmits client funds.';
 
-function quarterDueDate(taxYear: TaxYear, quarter: 1 | 2 | 3 | 4): string {
-  const map: Record<1 | 2 | 3 | 4, string> = {
-    1: `${taxYear}-04-30`,
-    2: `${taxYear}-07-31`,
-    3: `${taxYear}-10-31`,
-    4: `${taxYear + 1}-01-31`,
-  };
-  return map[quarter];
-}
 
 function makeLine(box: string, label: string, amountCents: number): PortalEntryLine {
   return { box, label, amountCents, formatted: `$${formatCentsGrouped(amountCents)}` };
@@ -60,15 +52,15 @@ export function buildEftps941Sheet(
     formLabel: 'IRS Form 941 Federal Tax Deposit',
     jurisdiction: 'FEDERAL',
     periodLabel: `${taxYear} Q${quarter}`,
-    dueDate: quarterDueDate(taxYear, quarter),
-    totalRemittanceCents: w941.line6TotalTaxesCents,
+    dueDate: form941DueDate(taxYear, quarter),
+    totalRemittanceCents: w941.line10TotalTaxesAfterAdjustmentsCents,
     zeroCustodyNotice: ZERO_CUSTODY_NOTICE,
     lines: [
       makeLine('Tax Type 94105', 'Federal Income Tax Withheld (Line 3)', w941.line3FederalIncomeTaxWithheldCents),
       makeLine('Line 5a', 'Social Security Tax (Employee + Employer)', w941.line5aSsTaxBothSidesCents),
       makeLine('Line 5c', 'Medicare Tax (Employee + Employer)', w941.line5cMedicareTaxBothSidesCents),
       makeLine('Line 5d', 'Additional Medicare Tax (> $200k)', w941.line5dAdditionalMedicareTaxCents),
-      makeLine('Total Deposit', 'Total EFTPS 941 Payment Amount', w941.line6TotalTaxesCents),
+      makeLine('Total Deposit', 'Total EFTPS 941 Payment Amount', w941.line10TotalTaxesAfterAdjustmentsCents),
     ],
   };
 }
@@ -92,7 +84,7 @@ export function buildLouisianaLaTapSheet(options: {
     formLabel: isQuarterly ? 'Louisiana Form L-1 (Quarterly Withholding)' : 'Louisiana Form L-3 (Annual Reconciliation)',
     jurisdiction: 'LA',
     periodLabel: isQuarterly ? `${options.taxYear} Q${q}` : `${options.taxYear} Annual`,
-    dueDate: isQuarterly ? quarterDueDate(options.taxYear, q) : `${options.taxYear + 1}-01-31`,
+    dueDate: isQuarterly ? form941DueDate(options.taxYear, q) : nextIrsBusinessDay(`${options.taxYear + 1}-01-31`),
     totalRemittanceCents: laWithheld,
     zeroCustodyNotice: ZERO_CUSTODY_NOTICE,
     lines: [
@@ -128,7 +120,7 @@ export function buildStateWithholdingSheet(options: {
     formLabel: `${rule.name} ${rule.withholdingForm}`,
     jurisdiction: rule.code,
     periodLabel: `${options.taxYear} Q${options.quarter}`,
-    dueDate: quarterDueDate(options.taxYear, options.quarter),
+    dueDate: form941DueDate(options.taxYear, options.quarter),
     totalRemittanceCents: withheld,
     zeroCustodyNotice: ZERO_CUSTODY_NOTICE,
     lines: [
@@ -160,7 +152,7 @@ export function buildStateSutaSheet(options: {
     formLabel: `${rule.name} Quarterly SUTA Wage Report & Remittance`,
     jurisdiction: rule.code,
     periodLabel: `${options.taxYear} Q${options.quarter}`,
-    dueDate: quarterDueDate(options.taxYear, options.quarter),
+    dueDate: form941DueDate(options.taxYear, options.quarter),
     totalRemittanceCents: sutaTax,
     zeroCustodyNotice: ZERO_CUSTODY_NOTICE,
     lines: [

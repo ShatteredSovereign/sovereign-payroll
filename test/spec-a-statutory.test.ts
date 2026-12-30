@@ -51,15 +51,17 @@ describe('Spec A/C statutory tables and engine boundaries', () => {
     assert.ok(tax > atThreePercent);
   });
 
-  it('applies Ohio 2.75% only above the 2026 $26,050 threshold', () => {
+  it('uses the Ohio August 1, 2026 computer formula for annual withholding', () => {
+    // TW $26,050, 0 exemptions: 26,050 × 1.60% = $416.80
     assert.equal(
       computeAnnualStateTaxCents({ annualTaxableWagesCents: 2_605_000, stateCode: 'OH', filingStatus: 'single', taxYear: 2026 }),
-      0,
+      41_680,
     );
-    const oh = computeAnnualStateTaxCents({
-      annualTaxableWagesCents: 5_000_000, stateCode: 'OH', filingStatus: 'single', taxYear: 2026,
-    });
-    assert.ok(oh > 0);
+    // TW $50,000: $416.80 + ($50,000 − $26,050) × 2.99% = $1,132.91
+    assert.equal(
+      computeAnnualStateTaxCents({ annualTaxableWagesCents: 5_000_000, stateCode: 'OH', filingStatus: 'single', taxYear: 2026 }),
+      113_291,
+    );
   });
 
   it('withholds CA progressive tax and CA SDI, and catalogs 15 active 2026 SDI/PFML programs', () => {

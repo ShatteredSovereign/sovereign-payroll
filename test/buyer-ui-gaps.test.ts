@@ -124,7 +124,7 @@ describe('buyer UI gaps: License & Updates and EFTPS deposit packet', () => {
       assert.equal(packet.medicareBothSidesCents, stub.taxes.employeeMedicareCents + stub.taxes.employerMedicareCents);
       assert.equal(packet.taxType941, '94105');
       assert.equal(packet.taxType940, '94005');
-      assert.equal(packet.dueDate941, '2026-03-15');
+      assert.equal(packet.dueDate941, '2026-03-16');
       assert.equal(monthlyDepositDueDate('2026-12-20'), '2027-01-15');
       assert.equal(nextCalendarDay('2026-02-13'), '2026-02-14');
       assert.throws(() => buildEftpsRunDepositPacket(snap.payRuns, 'missing'));
@@ -160,8 +160,8 @@ describe('buyer UI gaps: License & Updates and EFTPS deposit packet', () => {
         employees: crew, entries: crew.map((e) => ({ employeeId: e.id })),
       });
       assert.equal(buildEftpsRunDepositPacket([q2Futa], 'PR-Q2F').dueDate940, '2026-07-31');
-      assert.equal(buildEftpsRunDepositPacket([q3Futa], 'PR-Q3F').dueDate940, '2026-10-31');
-      assert.equal(buildEftpsRunDepositPacket([q4Futa], 'PR-Q4F').dueDate940, '2027-01-31');
+      assert.equal(buildEftpsRunDepositPacket([q3Futa], 'PR-Q3F').dueDate940, '2026-11-02');
+      assert.equal(buildEftpsRunDepositPacket([q4Futa], 'PR-Q4F').dueDate940, '2027-02-01');
       const high = calculatePayRun({
         runId: 'PR-HIGH', taxYear: 2026, payDate: '2026-03-13', periodStart: '2026-03-01', periodEnd: '2026-03-12',
         employees: [{ ...employee('e1', 'High Earner'), rateCents: 1_200_000_000 }],
@@ -170,7 +170,7 @@ describe('buyer UI gaps: License & Updates and EFTPS deposit packet', () => {
       const nextDay = buildEftpsRunDepositPacket([high], 'PR-HIGH');
       assert.ok(nextDay.total941DepositCents >= 10_000_000);
       assert.match(nextDay.depositSchedule941, /Next-day/);
-      assert.equal(nextDay.dueDate941, '2026-03-14');
+      assert.equal(nextDay.dueDate941, '2026-03-16');
       const futaRun = calculatePayRun({
         runId: 'PR-FUTA', taxYear: 2026, payDate: '2026-01-16', periodStart: '2026-01-01', periodEnd: '2026-01-15',
         employees: crew, entries: crew.map((e) => ({ employeeId: e.id })),

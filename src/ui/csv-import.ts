@@ -61,6 +61,8 @@ const HEADER_LABELS: ReadonlyMap<string, string> = new Map([
   ['w4Step2', 'W-4 step 2'], ['w4Step3', 'W-4 step 3'], ['w4Step4a', 'W-4 step 4a'], ['w4Step4b', 'W-4 step 4b'],
   ['stateWithholding', 'State withholding'], ['routingNumber', 'Bank routing number'],
   ['accountNumber', 'Bank account number'], ['accountType', 'Bank account type'],
+  ['w4Step4c', 'W-4 step 4c'], ['streetAddress', 'Street address'], ['city', 'City'], ['zipCode', 'ZIP code'],
+  ['stateFilingStatus', 'State filing status'], ['stateAllowances', 'State allowances'], ['laL4Code', 'Louisiana L-4 code'],
 ]);
 
 function addHeader(map: Map<string, number>, key: string, index: number): void {
@@ -95,7 +97,8 @@ function rowToForm(row: readonly string[], idx: ReadonlyMap<string, number>): Ma
   const form = new Map<string, string>();
   const keys = [
     'id', 'fullName', 'ssn', 'payType', 'rate', 'payFrequency', 'filingStatus', 'stateCode',
-    'w4Step2', 'w4Step3', 'w4Step4a', 'w4Step4b', 'stateWithholding', 'routingNumber', 'accountNumber', 'accountType',
+    'w4Step2', 'w4Step3', 'w4Step4a', 'w4Step4b', 'w4Step4c', 'stateWithholding', 'routingNumber', 'accountNumber', 'accountType',
+    'streetAddress', 'city', 'zipCode', 'stateFilingStatus', 'stateAllowances', 'laL4Code',
   ];
   for (const key of keys) form.set(key, cell(row, idx, key));
   const step2 = form.get('w4Step2');

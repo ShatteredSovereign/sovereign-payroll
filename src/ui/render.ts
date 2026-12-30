@@ -71,7 +71,7 @@ export function renderPayrollDashboardHtml(snap: PayrollStoreSnapshot, view: Pay
     renderTaxBreakdownPanel(snap),
     renderFilingsPreviewPanel(snap),
     renderEftpsDepositPanel(snap),
-    renderRemittancesPanel(snap),
+    renderRemittancesPanel(snap, view.csrfToken ?? ''),
     '</main>',
   ].join('');
   return finishDashboardHtml(html);

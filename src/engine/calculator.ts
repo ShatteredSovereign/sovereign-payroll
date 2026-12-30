@@ -62,6 +62,7 @@ function buildPayStub(options: {
   emp: EmployeeRecord;
   entry: PayEntryInput;
   taxYear: TaxYear;
+  payDate: string;
   futaOverrides?: Readonly<Record<string, number>>;
 }): PayStub {
   const { emp, entry, taxYear } = options;
@@ -70,16 +71,12 @@ function buildPayStub(options: {
   const ded = extractDeductions(emp, taxYear);
   const sCorpHealthInsuranceCents = periodSCorpHealthCents(emp);
   const taxes = computeEmployeeTaxes({
-    employee: emp,
-    taxYear,
+    employee: emp, taxYear, payDate: options.payDate,
     regularPlusOtCents: earnings.regularPayCents + earnings.overtimePayCents,
     supplementalCents: earnings.supplementalPayCents,
-    preTax401kCents: ded.preTax401kCents,
-    preTaxHsaCents: ded.preTaxHsaCents,
-    preTaxSection125Cents: ded.preTaxSection125Cents,
-    preTaxHealthFsaCents: ded.preTaxHealthFsaCents,
-    preTaxDependentCareFsaCents: ded.preTaxDependentCareFsaCents,
-    sCorpHealthInsuranceCents,
+    preTax401kCents: ded.preTax401kCents, preTaxHsaCents: ded.preTaxHsaCents,
+    preTaxSection125Cents: ded.preTaxSection125Cents, preTaxHealthFsaCents: ded.preTaxHealthFsaCents,
+    preTaxDependentCareFsaCents: ded.preTaxDependentCareFsaCents, sCorpHealthInsuranceCents,
     ...(options.futaOverrides !== undefined ? { futaCreditReductionOverridesPpm: options.futaOverrides } : {}),
   });
   const totalEmployeeTaxesCents = employeeTaxTotal(taxes);
@@ -160,7 +157,7 @@ export function calculatePayRun(input: PayRunInput): PayRunResult {
     const emp = empMap.get(entry.employeeId);
     if (!emp) fail('NOT_FOUND', `Employee not found in pay run: ${entry.employeeId}`);
     return buildPayStub({
-      emp, entry, taxYear: input.taxYear,
+      emp, entry, taxYear: input.taxYear, payDate: input.payDate,
       ...(input.futaCreditReductionOverridesPpm !== undefined
         ? { futaOverrides: input.futaCreditReductionOverridesPpm }
         : {}),

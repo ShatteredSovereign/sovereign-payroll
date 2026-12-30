@@ -51,6 +51,7 @@ function computeIncomeTaxes(options: {
   fitPreTaxCents: number;
   sCorpHealthInsuranceCents: number;
   fedTable: FederalTaxTable;
+  payDate?: string;
 }): { federalIncomeTaxCents: number; stateIncomeTaxCents: number } {
   const { employee, periods, fedTable } = options;
   // Notice 2008-1 / Pub 15-B: >2% shareholder health is FIT/SIT wages, not FICA/FUTA.
@@ -71,13 +72,14 @@ function computeIncomeTaxes(options: {
   const stateIncomeTaxCents = computePeriodStateTaxCents({
     periodTaxableWagesCents: stateTaxable,
     stateCode: employee.stateCode,
-    filingStatus: employee.filingStatus,
+    filingStatus: employee.stateFilingStatus ?? employee.filingStatus,
     taxYear: options.taxYear,
     frequency: employee.payFrequency,
     allowances: employee.stateWithholdingAllowances ?? 0,
     ...(employee.laStandardDeductionCode !== undefined
       ? { laStandardDeductionCode: employee.laStandardDeductionCode }
       : {}),
+    ...(options.payDate !== undefined ? { payDate: options.payDate } : {}),
   }) + (employee.extraStateWithholdingCents ?? 0);
   return { federalIncomeTaxCents, stateIncomeTaxCents };
 }
@@ -178,6 +180,7 @@ export function computeEmployeeTaxes(options: {
   preTaxDependentCareFsaCents?: number;
   sCorpHealthInsuranceCents?: number;
   futaCreditReductionOverridesPpm?: Readonly<Record<string, number>>;
+  payDate?: string;
 }): PayStubTaxes {
   const fedTable = getFederalTaxTable(options.taxYear);
   const periods = PAY_PERIODS_PER_YEAR.get(options.employee.payFrequency);
@@ -193,6 +196,7 @@ export function computeEmployeeTaxes(options: {
     employee: options.employee, taxYear: options.taxYear, periods,
     regularPlusOtCents: options.regularPlusOtCents, supplementalCents: options.supplementalCents,
     fitPreTaxCents, sCorpHealthInsuranceCents: options.sCorpHealthInsuranceCents ?? 0, fedTable,
+    ...(options.payDate !== undefined ? { payDate: options.payDate } : {}),
   });
   const payroll = computeFicaAndUnemployment({
     employee: options.employee,

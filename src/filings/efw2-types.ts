@@ -43,6 +43,9 @@ export interface Efw2EmployeeWage {
   readonly cashTipsCents?: number;
   readonly tippedOccupationCode?: string;
   readonly stateCode?: string;
+  readonly streetAddress?: string;
+  readonly city?: string;
+  readonly zipCode?: string;
   readonly stateWagesCents?: number;
   readonly stateTaxCents?: number;
   /** Optional state employer account number for RS 248-267; overrides the employer value. */

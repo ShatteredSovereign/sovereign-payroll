@@ -98,7 +98,5 @@ export const PRIORITY_PROGRESSIVE_2026: ReadonlyMap<StateCode, ProgressiveStateS
   ]),
 );
 
-/** Remaining progressive jurisdictions whose full computerized formulas are Wave 2 pending. */
-export const PENDING_PROGRESSIVE_2026: ReadonlySet<StateCode> = new Set([
-  'AL', 'AR', 'CT', 'DE', 'HI', 'KS', 'ME', 'MO', 'MT', 'NE', 'NM', 'ND', 'OK', 'RI', 'SC', 'VT', 'WV',
-]);
+/** Remaining graduated jurisdictions now covered by REST_PROGRESSIVE_2026. */
+export const PENDING_PROGRESSIVE_2026: ReadonlySet<StateCode> = new Set();

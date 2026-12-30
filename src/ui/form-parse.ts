@@ -2,6 +2,7 @@
  * Fail-closed parsers for local UI setup and payroll forms.
  */
 import { fail } from '../core/errors.ts';
+import { parseAbaRouting, parseSsnDigits } from '../core/identifiers.ts';
 import type { ContractorRecord, EmployeeRecord } from '../engine/types.ts';
 import {
   parseFilingStatus,
@@ -17,9 +18,8 @@ import { formField } from './http-util.ts';
 
 export { formField };
 
-const SSN_DIGITS = /^\d{9}$/;
-const ROUTING_DIGITS = /^\d{9}$/;
 const ACCOUNT_DIGITS = /^\d{4,17}$/;
+const ZIP_DIGITS = /^\d{5}(\d{4})?$/;
 const DOLLAR_PATTERN = /^\d{1,8}(\.\d{1,2})?$/;
 
 function digitsOnly(raw: string): string {
@@ -46,8 +46,7 @@ function parseSsn(raw: string, existingLast4: string | undefined): { ssn?: strin
     if (existingLast4 !== undefined) return { ssnLast4: existingLast4 };
     fail('INVALID_INPUT', 'SSN is required.');
   }
-  const digits = digitsOnly(raw);
-  if (!SSN_DIGITS.test(digits)) fail('INVALID_INPUT', 'SSN must be 9 digits.');
+  const digits = parseSsnDigits(raw, 'SSN');
   return { ssn: digits, ssnLast4: digits.slice(-4) };
 }
 
@@ -57,15 +56,15 @@ function parseTin(raw: string, existingLast4: string | undefined): { tin?: strin
     fail('INVALID_INPUT', 'TIN is required.');
   }
   const digits = digitsOnly(raw);
-  if (!SSN_DIGITS.test(digits)) fail('INVALID_INPUT', 'TIN must be 9 digits.');
+  if (!/^\d{9}$/.test(digits)) fail('INVALID_INPUT', 'TIN must be 9 digits.');
   return { tin: digits, tinLast4: digits.slice(-4) };
 }
 
 function optionalBank(raw: string, kind: 'routing' | 'account', existing: string | undefined): string | undefined {
   if (raw.length === 0) return existing;
+  if (kind === 'routing') return parseAbaRouting(raw, 'Routing number');
   const digits = digitsOnly(raw);
-  if (kind === 'routing' && !ROUTING_DIGITS.test(digits)) fail('INVALID_INPUT', 'Routing number must be 9 digits.');
-  if (kind === 'account' && !ACCOUNT_DIGITS.test(digits)) fail('INVALID_INPUT', 'Account number is invalid.');
+  if (!ACCOUNT_DIGITS.test(digits)) fail('INVALID_INPUT', 'Account number is invalid.');
   return digits;
 }
 
@@ -75,28 +74,70 @@ function accountType(raw: string): 'checking' | 'savings' | undefined {
   fail('INVALID_INPUT', 'Account type must be checking or savings.');
 }
 
+function parseAllowances(raw: string): number {
+  if (!/^\d{1,2}$/.test(raw)) fail('INVALID_INPUT', 'State allowances must be a whole number from 0 to 99.');
+  return Number(raw);
+}
+
+function firstText(primary: string, fallback: string | undefined): string {
+  return primary.length > 0 ? primary : (fallback ?? '');
+}
+
+function checkedZip(raw: string): string {
+  const zipCode = raw.replaceAll(/\D/g, '');
+  if (zipCode.length > 0 && !ZIP_DIGITS.test(zipCode)) fail('INVALID_INPUT', 'ZIP code must be 5 or 9 digits.');
+  return zipCode;
+}
+
+function optionalAddress(form: ReadonlyMap<string, string>, existing: EmployeeRecord | undefined): Partial<EmployeeRecord> {
+  const streetAddress = firstText(formField(form, 'streetAddress'), existing?.streetAddress);
+  const city = firstText(formField(form, 'city'), existing?.city);
+  const zipCode = checkedZip(firstText(formField(form, 'zipCode'), existing?.zipCode));
+  return {
+    ...(streetAddress.length > 0 ? { streetAddress } : {}),
+    ...(city.length > 0 ? { city } : {}),
+    ...(zipCode.length > 0 ? { zipCode } : {}),
+  };
+}
+
 function optionalSsnField(ssn: string | undefined, existing: string | undefined): { ssn?: string } {
   if (ssn !== undefined) return { ssn };
   if (existing !== undefined) return { ssn: existing };
   return {};
 }
 
-function w4Fields(form: ReadonlyMap<string, string>): Partial<EmployeeRecord> {
-  const step3 = optionalCents(form, 'w4Step3');
-  const step4a = optionalCents(form, 'w4Step4a');
-  const step4b = optionalCents(form, 'w4Step4b');
-  const extraState = optionalCents(form, 'stateWithholding');
-  const sCorpHealth = optionalCents(form, 'sCorpHealthAnnual');
+function putCentsField(target: Record<string, unknown>, key: string, value: number | undefined): void {
+  if (value !== undefined) target[key] = value;
+}
+
+function stateElectionFields(form: ReadonlyMap<string, string>): Partial<EmployeeRecord> {
+  const allowancesRaw = formField(form, 'stateAllowances');
+  const laCode = formField(form, 'laL4Code');
+  const stateStatus = formField(form, 'stateFilingStatus');
   return {
-    ...(form.get('w4Step2') === 'on' ? { w4Step2Checkbox: true } : {}),
-    ...(step3 !== undefined ? { w4Step3CreditsCents: step3 } : {}),
-    ...(step4a !== undefined ? { w4Step4aOtherIncomeCents: step4a } : {}),
-    ...(step4b !== undefined ? { w4Step4bDeductionsCents: step4b } : {}),
-    ...(extraState !== undefined ? { extraStateWithholdingCents: extraState } : {}),
-    ...(sCorpHealth !== undefined && sCorpHealth > 0
-      ? { isGreaterThan2PercentShareholder: true, sCorpHealthInsuranceAnnualCents: sCorpHealth }
-      : {}),
+    ...(allowancesRaw.length > 0 ? { stateWithholdingAllowances: parseAllowances(allowancesRaw) } : {}),
+    ...(laCode === '0' || laCode === '1' || laCode === '2' ? { laStandardDeductionCode: laCode } : {}),
+    ...(stateStatus.length > 0 ? { stateFilingStatus: parseFilingStatus(stateStatus) } : {}),
+    ...(form.get('sdiExempt') === 'on' ? { sdiExempt: true } : {}),
   };
+}
+
+function w4Fields(form: ReadonlyMap<string, string>): Partial<EmployeeRecord> {
+  const out: Record<string, unknown> = { ...stateElectionFields(form) };
+  if (form.get('w4Step2') === 'on') out['w4Step2Checkbox'] = true;
+  putCentsField(out, 'w4Step3CreditsCents', optionalCents(form, 'w4Step3'));
+  putCentsField(out, 'w4Step4aOtherIncomeCents', optionalCents(form, 'w4Step4a'));
+  putCentsField(out, 'w4Step4bDeductionsCents', optionalCents(form, 'w4Step4b'));
+  putCentsField(out, 'extraFederalWithholdingCents', optionalCents(form, 'w4Step4c'));
+  putCentsField(out, 'extraStateWithholdingCents', optionalCents(form, 'stateWithholding'));
+  putCentsField(out, 'preTax401kCents', optionalCents(form, 'preTax401k'));
+  putCentsField(out, 'preTaxHsaCents', optionalCents(form, 'preTaxHsa'));
+  const sCorpHealth = optionalCents(form, 'sCorpHealthAnnual');
+  if (sCorpHealth !== undefined && sCorpHealth > 0) {
+    out['isGreaterThan2PercentShareholder'] = true;
+    out['sCorpHealthInsuranceAnnualCents'] = sCorpHealth;
+  }
+  return out;
 }
 
 function bankFields(
@@ -129,9 +170,11 @@ export function parseEmployeeForm(
     payFrequency: parseFrequency(formField(form, 'payFrequency')),
     filingStatus: parseFilingStatus(formField(form, 'filingStatus')),
     stateCode: parseState(formField(form, 'stateCode')),
+    ...optionalAddress(form, existing),
     ...w4Fields(form),
     ...bankFields(form, existing),
     ...(existing?.ytd !== undefined ? { ytd: existing.ytd } : {}),
+    ...(existing?.employerSutaRatePpm !== undefined ? { employerSutaRatePpm: existing.employerSutaRatePpm } : {}),
   };
 }
 

@@ -2,11 +2,16 @@
  * Persist company setup into the payroll store and shared entity-profile.json.
  */
 import { fail } from '../core/errors.ts';
+import { parseAbaRouting } from '../core/identifiers.ts';
 import { parseFrequency, parseState } from '../cli/payroll-validate.ts';
 import { parseEntityType } from '../profile/entity-type.ts';
-import { loadEntityProfile, saveEntityProfile } from '../profile/store.ts';
-import { parseEntityProfile } from '../profile/validate.ts';
-import { ENTITY_PROFILE_SCHEMA, type EntityProfile } from '../profile/types.ts';
+import {
+  ENTITY_PROFILE_SCHEMA,
+  loadEntityProfile,
+  parseEntityProfile,
+  saveEntityProfile,
+  type EntityProfile,
+} from '../profile/index.ts';
 import { loadPayrollStore, savePayrollStore } from '../remittance/store.ts';
 import type { PayrollStoreSnapshot } from '../remittance/types.ts';
 import type { VaultKeyOptions } from '../storage/vault-key.ts';
@@ -39,9 +44,7 @@ function parsePayMethod(raw: string): 'direct_deposit' | 'check' {
 
 function optionalRouting(raw: string, existing: string | undefined): string | undefined {
   if (raw.length === 0) return existing;
-  const cleaned = raw.replaceAll(/\D/g, '');
-  if (cleaned.length !== 9) fail('INVALID_INPUT', 'Routing number must be 9 digits.');
-  return cleaned;
+  return parseAbaRouting(raw, 'Routing number');
 }
 
 function optionalAccount(raw: string, existing: string | undefined): string | undefined {
@@ -102,7 +105,7 @@ function buildCompanyProfile(existing: EntityProfile | null, form: ReadonlyMap<s
     accountingMethod: parseBasis(formField(form, 'accountingBasis') || formField(form, 'accountingMethod') || 'accrual'),
     state: formField(form, 'state').length === 0 ? '' : parseState(formField(form, 'state')),
     parish: formField(form, 'parish'),
-    address: nextAddress(existing, formField(form, 'address')),
+    address: nextAddress(existing, formField(form, 'streetAddress') || formField(form, 'address')),
     industry: formField(form, 'industry'),
     updatedAt: new Date().toISOString(),
   });
@@ -147,5 +150,50 @@ function mergeCompanySnapshot(
     ...(bank.account !== undefined ? { bankAccountNumber: bank.account } : {}),
     bankAccountType: formField(form, 'bankAccountType') === 'savings' ? 'savings' : 'checking',
     ...(bank.nextCheck !== undefined ? { nextCheckNumber: bank.nextCheck } : {}),
+    ...filingIdentityFields(form, snap),
   };
+}
+
+function optionalText(form: ReadonlyMap<string, string>, name: string, existing: string | undefined): string | undefined {
+  const value = formField(form, name);
+  if (value.length > 0) return value;
+  return existing;
+}
+
+function assignIfPresent(
+  target: Record<string, string>,
+  key: string,
+  value: string | undefined,
+): void {
+  if (value !== undefined && value.length > 0) target[key] = value;
+}
+
+function checkedZip(form: ReadonlyMap<string, string>, snap: PayrollStoreSnapshot): string {
+  const zip = (formField(form, 'zipCode') || snap.zipCode || '').replaceAll(/\D/g, '');
+  if (zip.length > 0 && !/^\d{5}(\d{4})?$/.test(zip)) fail('INVALID_INPUT', 'ZIP code must be 5 or 9 digits.');
+  return zip;
+}
+
+function checkedEmail(form: ReadonlyMap<string, string>, snap: PayrollStoreSnapshot): string | undefined {
+  const email = optionalText(form, 'contactEmail', snap.contactEmail);
+  if (email !== undefined && email.length > 0 && !email.includes('@')) {
+    fail('INVALID_INPUT', 'Contact email must include @.');
+  }
+  return email;
+}
+
+function filingIdentityFields(form: ReadonlyMap<string, string>, snap: PayrollStoreSnapshot): Partial<PayrollStoreSnapshot> {
+  const zip = checkedZip(form, snap);
+  const email = checkedEmail(form, snap);
+  const out: Record<string, string> = {};
+  assignIfPresent(out, 'streetAddress', optionalText(form, 'streetAddress', snap.streetAddress));
+  assignIfPresent(out, 'city', optionalText(form, 'city', snap.city));
+  assignIfPresent(out, 'zipCode', zip.length > 0 ? zip : undefined);
+  assignIfPresent(out, 'contactName', optionalText(form, 'contactName', snap.contactName));
+  assignIfPresent(out, 'contactEmail', email);
+  assignIfPresent(out, 'contactPhone', optionalText(form, 'contactPhone', snap.contactPhone));
+  assignIfPresent(out, 'ssaUserId', optionalText(form, 'ssaUserId', snap.ssaUserId));
+  assignIfPresent(out, 'stateUiAccountNumber', optionalText(form, 'stateUiAccount', snap.stateUiAccountNumber));
+  assignIfPresent(out, 'stateWithholdingAccountNumber', optionalText(form, 'stateWithholdingAccount', snap.stateWithholdingAccountNumber));
+  return out;
 }

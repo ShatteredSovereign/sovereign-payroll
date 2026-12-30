@@ -112,7 +112,7 @@ describe('effortless setup branch coverage', () => {
       assert.equal(post.status, 404);
       assert.throws(() => exportPayStubs(payrollDir, 'missing', {}), /not found/);
       assert.throws(() => exportNacha(payrollDir, 'missing', {}), /not found|EIN|routing/);
-      assert.equal(exportForm941(payrollDir, 1, {}).filename.includes('form-941'), true);
+      assert.equal(exportForm941(payrollDir, 1, {}, 'json').filename.includes('form-941'), true);
 
       writeFileSync(join(root, 'entity-profile.json'), JSON.stringify({ schemaVersion: 'bad' }));
       const server = await startPayrollUiServer({ payrollDataDir: payrollDir, workspaceRoot: root });

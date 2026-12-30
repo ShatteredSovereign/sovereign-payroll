@@ -58,6 +58,9 @@ describe('interactive local payroll UI forms', () => {
         fiscalYearEnd: '12-31', accountingBasis: 'cash', payFrequency: 'biweekly',
         defaultPayMethod: 'direct_deposit', bankRoutingNumber: '065000090',
         bankAccountNumber: '998877665544', bankAccountType: 'checking', nextCheckNumber: '1001',
+        streetAddress: '100 Main', city: 'New Orleans', zipCode: '70112',
+        contactName: 'Pat Books', contactEmail: 'payroll@example.com', ssaUserId: 'BSOUSER1',
+        stateUiAccount: '1234567', stateWithholdingAccount: '7654321',
       });
       assert.equal(company.status, 303);
       const profile = loadEntityProfile(root);
@@ -73,6 +76,7 @@ describe('interactive local payroll UI forms', () => {
         csrf, id: 'e1', fullName: 'Camus <Castille>', ssn: '123-45-6789', payType: 'hourly',
         rate: '25.00', payFrequency: 'biweekly', filingStatus: 'single', stateCode: 'LA',
         routingNumber: '065000090', accountNumber: '111122223333', accountType: 'checking',
+        streetAddress: '12 Oak St', city: 'New Orleans', zipCode: '70112', w4Step4c: '5.00',
       });
       assert.equal(employee.status, 303);
       const afterEmp = await getHtml(server.url);
@@ -86,7 +90,7 @@ describe('interactive local payroll UI forms', () => {
 
       const csv = await postForm(server.url, '/setup/employee/import', {
         csrf,
-        csv: 'id,fullName,ssn,payType,rate,payFrequency,filingStatus,stateCode,routingNumber,accountNumber,accountType\ne2,Salary Sue,987654321,salary,78000.00,biweekly,married,TX,065000090,444455556666,checking\n',
+        csv: 'id,fullName,ssn,payType,rate,payFrequency,filingStatus,stateCode,routingNumber,accountNumber,accountType,streetAddress,city,zipCode\ne2,Salary Sue,219098765,salary,78000.00,biweekly,married,TX,065000090,444455556666,checking,9 Pine,Austin,78701\n',
       });
       assert.equal(csv.status, 303);
 
