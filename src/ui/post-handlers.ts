@@ -10,7 +10,7 @@ import { saveCompanySetup } from './company-save.ts';
 import { parseEmployeeCsv } from './csv-import.ts';
 import { formField, parseContractorForm, parseEmployeeForm } from './form-parse.ts';
 import { activateUiLicense } from './license-form.ts';
-import { postPayRunFromForm, previewPayRunFromForm } from './payroll-actions.ts';
+import { postPayRunFromForm, previewPayRunFromForm, saveRemittanceFromForm } from './payroll-actions.ts';
 
 /** Result of a validated UI POST: redirect, preview HTML, or an error status. */
 export interface UiPostResult {
@@ -84,6 +84,10 @@ const POST_HANDLERS: ReadonlyMap<string, (options: UiPostOptions) => UiPostResul
   ['/license/activate', (options) => {
     activateUiLicense(options.payrollDataDir, formField(options.form, 'licenseKey'), options.licensePublicKey);
     return redirectOk('/#license-updates');
+  }],
+  ['/remittance/record', (options) => {
+    saveRemittanceFromForm(options.payrollDataDir, options.form, options.vault);
+    return redirectOk('/#remittances');
   }],
 ]);
 

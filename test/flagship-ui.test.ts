@@ -132,7 +132,7 @@ describe('Flagship payroll UI: themes, Ctrl+K, runs, tax breakdown, filings prev
       const home = await fetch(server.url);
       assert.equal(home.status, 200);
       assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
-      assert.equal(home.headers.get('x-frame-options'), 'DENY');
+      assert.equal(home.headers.get('x-frame-options'), 'SAMEORIGIN');
       assert.equal(home.headers.get('referrer-policy'), 'same-origin');
       assert.equal((await fetch(server.url, { method: 'HEAD' })).status, 200);
       const post = await fetch(server.url, { method: 'POST' });

@@ -8,6 +8,7 @@ import { exportEftpsPacket, exportEfw2, exportForm940, exportForm941, exportGlJo
 import { sendDownload, sendHtml, sendJson } from './http-util.ts';
 import { escapeHtml } from './brand.ts';
 
+const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 
 function quarterOf(raw: string | null): 1 | 2 | 3 | 4 | null {
@@ -75,12 +76,16 @@ export function handleExportGet(req: ExportRequest, res: ServerResponse): boolea
       sendJson(res, HTTP_BAD_REQUEST, { error: 'Invalid export request' });
       return true;
     }
+    if (packet.contentType.startsWith('text/html')) {
+      sendHtml(res, HTTP_OK, packet.body);
+      return true;
+    }
     sendDownload(res, packet.filename, packet.contentType, packet.body);
     return true;
   } catch (err) {
     // intentional-fallback: export failures return a 400 JSON error without leaking internals.
     const message = err instanceof PayrollError ? err.message : 'Export failed';
-    sendHtml(res, HTTP_BAD_REQUEST, `<!doctype html><html lang="en"><body><h1>Filing cannot be created yet</h1><p>${escapeHtml(message)}</p><p><a href="/">Return to payroll</a></p></body></html>`);
+    sendHtml(res, HTTP_BAD_REQUEST, `<!doctype html><html lang="en"><body><h1>Filing cannot be created yet</h1><p>${escapeHtml(message)}</p><p><a href="/">Back to Payroll</a></p></body></html>`);
     return true;
   }
 }

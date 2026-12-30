@@ -8,6 +8,7 @@ import { evaluateBracketsCents } from './federal.ts';
 import { computeCaMethodBAnnualCents } from './states-ca-method-b.ts';
 import { STATE_TAX_REGISTRY } from './states-data.ts';
 import { computeNyMethodIiAnnualCents } from './states-ny-method-ii.ts';
+import { computeOhioAnnualWithholdingCents } from './states-oh-withholding.ts';
 import { PRIORITY_PROGRESSIVE_2026 } from './states-progressive.ts';
 import { REST_PROGRESSIVE_2026 } from './states-progressive-rest.ts';
 import type { FilingStatus, StateCode, StateTaxRule, StateYearOverride, TaxBracket, TaxYear } from './types.ts';
@@ -157,6 +158,13 @@ function methodAnnualTax(options: {
   }
   if (options.stateCode === 'NY' && options.taxYear >= METHOD_START_YEAR) {
     return computeNyMethodIiAnnualCents(options.annualTaxableWagesCents, options.filingStatus, options.taxYear, allowances);
+  }
+  if (options.stateCode === 'OH' && options.taxYear === PRIORITY_PROGRESSIVE_YEAR) {
+    return computeOhioAnnualWithholdingCents({
+      annualTaxableWagesCents: options.annualTaxableWagesCents,
+      allowances,
+      taxYear: options.taxYear,
+    });
   }
   return undefined;
 }

@@ -121,7 +121,7 @@ function handleRead(runtime: UiRuntime, res: ServerResponse, url: URL): void {
 
 const WRITE_PATHS: ReadonlySet<string> = new Set([
   '/setup/company', '/setup/employee', '/setup/employee/import', '/setup/contractor',
-  '/payroll/preview', '/payroll/post', '/license/activate', '/updates/check',
+  '/payroll/preview', '/payroll/post', '/license/activate', '/updates/check', '/remittance/record',
 ]);
 
 async function handleRequest(runtime: UiRuntime, req: IncomingMessage, res: ServerResponse): Promise<void> {

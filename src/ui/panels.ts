@@ -8,6 +8,7 @@ import { buildForm940Workpaper, buildForm941Workpaper, buildW2W3Workpaper } from
 import type { PayrollStoreSnapshot } from '../remittance/types.ts';
 import type { TaxYear } from '../tax-tables/types.ts';
 import { escapeHtml } from './brand.ts';
+import { remittancePeriodLabel, renderRemittanceForm } from './remittance-form.ts';
 
 type Quarter = 1 | 2 | 3 | 4;
 const QUARTERS: readonly Quarter[] = [1, 2, 3, 4];
@@ -57,9 +58,9 @@ function runDetail(run: PayRunResult, index: number): string {
   return [
     `<div class="run-detail" id="run-detail-${index}" data-run-index="${index}"${hidden}>`,
     `<h3>Run ${escapeHtml(run.runId)} · ${escapeHtml(run.periodStart)} to ${escapeHtml(run.periodEnd)} · Paid ${escapeHtml(run.payDate)}</h3>`,
+    '<p class="scroll-hint muted">Scroll sideways to see every column, including Net Pay.</p>',
     '<div class="table-wrap"><table><thead><tr><th>Employee</th><th>State</th><th class="num">Gross</th><th class="num">Pre-Tax</th><th class="num">Fed W/H</th><th class="num">Employee FICA</th><th class="num">State W/H</th><th class="num">SDI / PFML</th><th class="num">Net Pay</th></tr></thead><tbody>',
-    stubRows(run),
-    '</tbody></table></div>',
+    stubRows(run), '</tbody></table></div>',
     `<p class="hint">Run totals: gross ${usd(t.grossPayCents)} · employee taxes ${usd(t.totalEmployeeTaxesCents)} · employer taxes ${usd(t.totalEmployerTaxesCents)} · net pay ${usd(t.totalNetPayCents)}</p>`,
     '</div>',
   ].join('');
@@ -259,17 +260,18 @@ export function renderOverviewPanel(snap: PayrollStoreSnapshot): string {
 }
 
 /** Remittance tracker rows (direct employer portal filing, zero fund custody). */
-export function renderRemittancesPanel(snap: PayrollStoreSnapshot): string {
+export function renderRemittancesPanel(snap: PayrollStoreSnapshot, csrf = ''): string {
   const rows = snap.remittances.length === 0
     ? '<tr><td colspan="5" class="muted">No portal remittances recorded yet.</td></tr>'
     : snap.remittances
       .map((m) => {
         const status = m.reconciledAt ? 'Reconciled' : 'Pending ACH';
-        return `<tr><td>${escapeHtml(m.periodKey)}</td><td>${escapeHtml(m.portalName)}</td><td>${escapeHtml(m.confirmationNumber)}</td><td class="num">${usd(m.paidAmountCents)}</td><td class="emerald">${status}</td></tr>`;
+        return `<tr><td>${remittancePeriodLabel(m.periodKey, m.kind)}</td><td>${escapeHtml(m.portalName)}</td><td>${escapeHtml(m.confirmationNumber)}</td><td class="num">${usd(m.paidAmountCents)}</td><td class="emerald">${status}</td></tr>`;
       })
       .join('');
   return [
     '<section class="panel" id="remittances"><h2>Remittance Tracker (Direct Employer Portal Filing · Zero Fund Custody)</h2>',
+    renderRemittanceForm(csrf),
     '<div class="table-wrap"><table><thead><tr><th>Period</th><th>Portal</th><th>Confirmation #</th><th class="num">Paid</th><th>Status</th></tr></thead><tbody>',
     rows,
     '</tbody></table></div></section>',

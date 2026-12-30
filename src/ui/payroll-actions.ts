@@ -8,6 +8,7 @@ import { parseId, parseIsoDate } from '../cli/payroll-validate.ts';
 import { loadPayrollStore, savePayrollStore } from '../remittance/store.ts';
 import type { VaultKeyOptions } from '../storage/vault-key.ts';
 import { parseOptionalBonusCents, parseOptionalHours } from './form-parse.ts';
+export { saveRemittanceFromForm } from './remittance-form.ts';
 import { formField } from './http-util.ts';
 
 const ZERO_YTD = { grossCents: 0, ssWagesCents: 0, medicareWagesCents: 0, futaWagesCents: 0, sutaWagesCents: 0 };

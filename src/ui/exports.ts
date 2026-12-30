@@ -13,6 +13,7 @@ import {
   type Efw2RvMode,
   type NachaDepositEntry,
 } from '../filings/index.ts';
+import { form940DepositsCents, form941DepositsCents } from '../filings/deposit-match.ts';
 import { renderPrintable940, renderPrintable941, renderPrintableW2W3 } from '../filings/printable-forms.ts';
 import { requireFormEmployer } from '../filings/filing-identity.ts';
 import { buildPayRunAccrualJournal } from '../remittance/gl-reconcile.ts';
@@ -58,9 +59,7 @@ export function exportForm941(
   const snap = loadPayrollStore(payrollDataDir, vault);
   const runs = snap.payRuns.filter((r) => Math.ceil(Number(r.payDate.slice(5, 7)) / 3) === quarter);
   if (wantsJson(format)) {
-    const deposits = snap.remittances
-      .filter((r) => r.kind === 'FEDERAL_941' && r.periodKey === `${snap.taxYear}-Q${quarter}`)
-      .reduce((sum, r) => sum + r.paidAmountCents, 0);
+    const deposits = form941DepositsCents(snap.remittances, snap.taxYear, quarter);
     return jsonPacket(`form-941-${snap.taxYear}-Q${quarter}.json`, buildForm941Workpaper(snap.taxYear, quarter, runs, deposits));
   }
   return {
@@ -74,9 +73,7 @@ export function exportForm941(
 export function exportForm940(payrollDataDir: string, vault: VaultKeyOptions, format?: string): ExportPacket {
   const snap = loadPayrollStore(payrollDataDir, vault);
   if (wantsJson(format)) {
-    const deposits = snap.remittances
-      .filter((r) => r.kind === 'FEDERAL_940' && r.periodKey === String(snap.taxYear))
-      .reduce((sum, r) => sum + r.paidAmountCents, 0);
+    const deposits = form940DepositsCents(snap.remittances, snap.taxYear);
     return jsonPacket(`form-940-${snap.taxYear}.json`, buildForm940Workpaper(snap.taxYear, snap.payRuns, { futaDepositedCents: deposits }));
   }
   requireFormEmployer(snap);

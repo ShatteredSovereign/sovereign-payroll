@@ -27,11 +27,19 @@ export interface W2SummaryBox {
   readonly box6MedicareTaxCents: number;
   readonly box16StateWagesCents: number;
   readonly box17StateTaxCents: number;
+  readonly box7SsTipsCents: number;
+  readonly box8AllocatedTipsCents: number;
+  readonly box10DependentCareCents: number;
+  readonly box11NonqualifiedCents: number;
   readonly box12CodeDCents: number;
   readonly box12CodeWCents: number;
   readonly box12CodeDdCents: number;
+  readonly box13RetirementPlan: boolean;
   readonly box14Label: string;
   readonly box14SCorpHealthCents: number;
+  readonly box14SdiPfmlCents: number;
+  readonly box18LocalWagesCents: number;
+  readonly box19LocalTaxCents: number;
   readonly ssnLast4?: string;
   readonly streetAddress?: string;
   readonly city?: string;
@@ -52,6 +60,14 @@ export interface W3SummaryWorkpaper {
   readonly w3Box4TotalSsTaxCents: number;
   readonly w3Box5TotalMedicareWagesCents: number;
   readonly w3Box6TotalMedicareTaxCents: number;
+  readonly w3Box7TotalSsTipsCents: number;
+  readonly w3Box8TotalAllocatedTipsCents: number;
+  readonly w3Box10TotalDependentCareCents: number;
+  readonly w3Box11TotalNonqualifiedCents: number;
+  readonly w3Box12TotalDeferredCents: number;
+  readonly w3Box14TotalOtherCents: number;
+  readonly w3Box16TotalStateWagesCents: number;
+  readonly w3Box17TotalStateTaxCents: number;
 }
 
 /** Annual Form 1099-NEC contractor compensation summary workpaper. */
@@ -82,11 +98,19 @@ function emptyW2Box(stub: PayStub): W2SummaryBox {
     box6MedicareTaxCents: 0,
     box16StateWagesCents: 0,
     box17StateTaxCents: 0,
+    box7SsTipsCents: 0,
+    box8AllocatedTipsCents: 0,
+    box10DependentCareCents: 0,
+    box11NonqualifiedCents: 0,
     box12CodeDCents: 0,
     box12CodeWCents: 0,
     box12CodeDdCents: 0,
+    box13RetirementPlan: false,
     box14Label: SCORP_HEALTH_BOX14_LABEL,
     box14SCorpHealthCents: 0,
+    box14SdiPfmlCents: 0,
+    box18LocalWagesCents: 0,
+    box19LocalTaxCents: 0,
   };
 }
 
@@ -104,11 +128,14 @@ function mergeStubIntoW2(prev: W2SummaryBox, stub: PayStub): W2SummaryBox {
     box6MedicareTaxCents: prev.box6MedicareTaxCents + medTax,
     box16StateWagesCents: prev.box16StateWagesCents + stateWages + (stub.sCorpHealthInsuranceCents ?? 0),
     box17StateTaxCents: prev.box17StateTaxCents + stub.taxes.stateIncomeTaxCents,
+    box10DependentCareCents: prev.box10DependentCareCents + stub.preTaxDependentCareFsaCents,
     box12CodeDCents: prev.box12CodeDCents + stub.preTax401kCents,
     box12CodeWCents: prev.box12CodeWCents + stub.preTaxHsaCents,
     box12CodeDdCents: prev.box12CodeDdCents,
+    box13RetirementPlan: prev.box13RetirementPlan || stub.preTax401kCents > 0,
     box14Label: SCORP_HEALTH_BOX14_LABEL,
     box14SCorpHealthCents: prev.box14SCorpHealthCents + (stub.sCorpHealthInsuranceCents ?? 0),
+    box14SdiPfmlCents: prev.box14SdiPfmlCents + stub.taxes.employeeSdiPfmlCents,
   };
 }
 
@@ -147,6 +174,14 @@ export function buildW2W3Workpaper(
     w3Box4TotalSsTaxCents: sumCents(w2s.map((w) => w.box4SsTaxCents)),
     w3Box5TotalMedicareWagesCents: sumCents(w2s.map((w) => w.box5MedicareWagesCents)),
     w3Box6TotalMedicareTaxCents: sumCents(w2s.map((w) => w.box6MedicareTaxCents)),
+    w3Box7TotalSsTipsCents: sumCents(w2s.map((w) => w.box7SsTipsCents)),
+    w3Box8TotalAllocatedTipsCents: sumCents(w2s.map((w) => w.box8AllocatedTipsCents)),
+    w3Box10TotalDependentCareCents: sumCents(w2s.map((w) => w.box10DependentCareCents)),
+    w3Box11TotalNonqualifiedCents: sumCents(w2s.map((w) => w.box11NonqualifiedCents)),
+    w3Box12TotalDeferredCents: sumCents(w2s.map((w) => w.box12CodeDCents + w.box12CodeWCents)),
+    w3Box14TotalOtherCents: sumCents(w2s.map((w) => w.box14SCorpHealthCents + w.box14SdiPfmlCents)),
+    w3Box16TotalStateWagesCents: sumCents(w2s.map((w) => w.box16StateWagesCents)),
+    w3Box17TotalStateTaxCents: sumCents(w2s.map((w) => w.box17StateTaxCents)),
   };
 }
 

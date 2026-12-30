@@ -130,6 +130,8 @@ function w4Fields(form: ReadonlyMap<string, string>): Partial<EmployeeRecord> {
   putCentsField(out, 'w4Step4bDeductionsCents', optionalCents(form, 'w4Step4b'));
   putCentsField(out, 'extraFederalWithholdingCents', optionalCents(form, 'w4Step4c'));
   putCentsField(out, 'extraStateWithholdingCents', optionalCents(form, 'stateWithholding'));
+  putCentsField(out, 'preTax401kCents', optionalCents(form, 'preTax401k'));
+  putCentsField(out, 'preTaxHsaCents', optionalCents(form, 'preTaxHsa'));
   const sCorpHealth = optionalCents(form, 'sCorpHealthAnnual');
   if (sCorpHealth !== undefined && sCorpHealth > 0) {
     out['isGreaterThan2PercentShareholder'] = true;

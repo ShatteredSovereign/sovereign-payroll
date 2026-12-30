@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- Printable W-2 and W-3 worksheets now include boxes 7 through 14, the employer state ID, and an EIN formatted as 72-8419203.
+- Ohio 2026 withholding uses the published employer computer formulas, including the August 1, 2026 rate change.
+- Payments recorded on the dashboard are applied to Form 941 and Form 940 line 13 from the quarter or year the user chooses.
+- Printable forms open in the same window with a Back to Payroll link, including when a new window is blocked.
+- The LAWATS and ICESA spreadsheet is available for every quarter, and export labels stay on one line.
 - Filing exports no longer invent an employer street, city, ZIP, contact email, SSA user ID, or state unemployment account. Missing required fields stop the download and name the Company Setup or Employee Setup items to fill in.
 - Form 941 line 1 now counts employees paid for the period that includes March 12, June 12, September 12, or December 12. Printable 941, 940, W-2, and W-3 worksheets show dollar amounts and the IRS lines that were previously omitted, including Form 941 line 16 and Form 940 lines 13 through 16.
 - Form 940 and other IRS due dates that fall on a Saturday, Sunday, or District of Columbia legal holiday roll forward to the next business day. The 2026 Form 940 due date is February 1, 2027.

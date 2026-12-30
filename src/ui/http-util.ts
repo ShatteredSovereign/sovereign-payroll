@@ -9,7 +9,7 @@ const HTTP_SEE_OTHER = 303;
 
 export const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
-  'x-frame-options': 'DENY',
+  'x-frame-options': 'SAMEORIGIN',
   'referrer-policy': 'same-origin',
   'cache-control': 'no-store',
 } as const;

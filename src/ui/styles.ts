@@ -33,7 +33,8 @@ const BASE_CSS = [
   '.kpi-sub{color:var(--ink-2);font-size:.85rem;}',
   'h2{margin:0 0 12px;font-size:.95rem;color:var(--ink);border-left:3px solid var(--accent);padding-left:10px;text-transform:uppercase;letter-spacing:.04em;}',
   'h3{margin:14px 0 8px;font-size:.82rem;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;}',
-  '.table-wrap{overflow-x:auto;}',
+  '.table-wrap{overflow-x:auto;scrollbar-gutter:stable;}',
+  '.scroll-hint{display:none;}',
   'table{width:100%;border-collapse:collapse;font-size:.88rem;}',
   'th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;overflow-wrap:normal;word-break:normal;}',
   'th{color:var(--ink-muted);font-weight:600;background:var(--bg-subtle);white-space:nowrap;}',
@@ -50,6 +51,9 @@ const BASE_CSS = [
   '.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;}',
   '@media (max-width:1100px){.split{grid-template-columns:1fr;}}',
   '.hint{font-size:.8rem;color:var(--ink-muted);margin:8px 0 0;}',
+  '.export-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;}',
+  '.export-row a{white-space:nowrap;}',
+  '@media (max-width:800px){main{padding:16px 12px 32px;} .setup-form{grid-template-columns:1fr;} th,td{padding:6px 8px;} .scroll-hint{display:block;}}',
 ].join('\n');
 
 const OVERLAY_CSS = [

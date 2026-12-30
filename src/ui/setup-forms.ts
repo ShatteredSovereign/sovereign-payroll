@@ -158,6 +158,8 @@ export function renderEmployeeForm(snap: PayrollStoreSnapshot, csrf: string): st
     textInput('stateWithholding', 'Extra state withholding (dollars)', '', ''),
     checkInput('sdiExempt', 'Exempt from state disability or paid-leave withholding', false),
     textInput('sCorpHealthAnnual', '>2% S-Corp health insurance (annual dollars)', '', 'placeholder="0.00"'),
+    textInput('preTax401k', '401(k) deferral each pay period (dollars)', '', 'placeholder="0.00"'),
+    textInput('preTaxHsa', 'HSA contribution each pay period (dollars)', '', 'placeholder="0.00"'),
     secretInput('routingNumber', 'Direct deposit routing', ''),
     secretInput('accountNumber', 'Direct deposit account', ''),
     selectInput('accountType', 'Account type', 'checking', [['checking', 'Checking'], ['savings', 'Savings']]),

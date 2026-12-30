@@ -6,8 +6,10 @@ import { PAY_PERIODS_PER_YEAR, type FilingStatus, type PayFrequency, type StateC
 import { computeCaMethodBPeriodCents } from './states-ca-method-b.ts';
 import { computeNyMethodIiPeriodCents } from './states-ny-method-ii.ts';
 import { computeAnnualStateTaxCents } from './states.ts';
+import { computeOhioPeriodWithholdingCents } from './states-oh-withholding.ts';
 
 const METHOD_START_YEAR: TaxYear = 2025;
+const OH_FORMULA_YEAR: TaxYear = 2026;
 
 /** Period state withholding inputs. */
 export interface PeriodStateTaxOptions {
@@ -18,6 +20,7 @@ export interface PeriodStateTaxOptions {
   readonly frequency: PayFrequency;
   readonly allowances?: number;
   readonly laStandardDeductionCode?: '0' | '1' | '2';
+  readonly payDate?: string;
 }
 
 function allowancesOf(options: PeriodStateTaxOptions): number {
@@ -48,9 +51,7 @@ function defaultPeriodTax(options: PeriodStateTaxOptions, periods: number): numb
   return Math.round(annual / periods);
 }
 
-/** Computes one pay-period of state income-tax withholding in cents. */
-export function computePeriodStateTaxCents(options: PeriodStateTaxOptions): number {
-  const periods = PAY_PERIODS_PER_YEAR.get(options.frequency) ?? 1;
+function methodPeriodTax(options: PeriodStateTaxOptions, periods: number): number | undefined {
   if (options.stateCode === 'CA' && options.taxYear >= METHOD_START_YEAR) {
     return computeCaMethodBPeriodCents({
       periodWagesCents: options.periodTaxableWagesCents, periods,
@@ -63,6 +64,23 @@ export function computePeriodStateTaxCents(options: PeriodStateTaxOptions): numb
       taxYear: options.taxYear, exemptions: allowancesOf(options), frequency: options.frequency,
     });
   }
+  if (options.stateCode === 'OH' && options.taxYear === OH_FORMULA_YEAR) {
+    return computeOhioPeriodWithholdingCents({
+      periodTaxableWagesCents: options.periodTaxableWagesCents,
+      periods,
+      allowances: allowancesOf(options),
+      taxYear: options.taxYear,
+      ...(options.payDate !== undefined ? { payDate: options.payDate } : {}),
+    });
+  }
+  return undefined;
+}
+
+/** Computes one pay-period of state income-tax withholding in cents. */
+export function computePeriodStateTaxCents(options: PeriodStateTaxOptions): number {
+  const periods = PAY_PERIODS_PER_YEAR.get(options.frequency) ?? 1;
+  const method = methodPeriodTax(options, periods);
+  if (method !== undefined) return method;
   if (options.stateCode === 'LA') return laPeriodTax(options, periods);
   return defaultPeriodTax(options, periods);
 }

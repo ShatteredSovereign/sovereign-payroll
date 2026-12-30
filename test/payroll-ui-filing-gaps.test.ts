@@ -201,6 +201,13 @@ describe('payroll UI filing gaps from the desktop human test', () => {
       assert.ok(w2Html.includes('Form W-2'));
       assert.ok(w2Html.includes('f Employee address and ZIP'));
       assert.ok(w2Html.includes('12 Oak St'));
+      assert.ok(w2Html.includes('72-8419203'));
+      assert.ok(w2Html.includes('12a Code D'));
+      assert.ok(w2Html.includes('15 Employer state ID'));
+      assert.ok(w2Html.includes('Back to Payroll'));
+      assert.equal(w2.headers.get('content-disposition'), null);
+      assert.ok(dash.includes('Quarter 2 spreadsheet'));
+      assert.ok(dash.includes('Quarter 4 spreadsheet'));
       assert.equal(exportForm940(dir, {}, 'json').filename.endsWith('.json'), true);
       assert.equal(exportW2(dir, {}, 'json').filename.endsWith('.json'), true);
       assert.equal(exportForm941(dir, 1, {}, 'json').filename.endsWith('.json'), true);
