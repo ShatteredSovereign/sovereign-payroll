@@ -1,5 +1,5 @@
 /** Portal-ready filing packets, upload files, and workpapers. */
-export { generateEfw2File, type Efw2EmployeeWage, type Efw2Employer } from './efw2.ts';
+export { generateEfw2File, type Efw2EmployeeWage, type Efw2Employer, type Efw2RvMode } from './efw2.ts';
 export {
   generateIcesaFile,
   generateSutaCsv,

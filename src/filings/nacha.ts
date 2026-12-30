@@ -3,6 +3,7 @@
  * Employers upload this file directly to their own bank — Sovereign never holds client funds.
  */
 import { fail } from '../core/errors.ts';
+import { parseAbaRouting } from '../core/identifiers.ts';
 import { assertNonNegativeCents } from '../core/money.ts';
 
 /** Bank originator metadata for NACHA ACH File Header (1) and Batch Header (5). */
@@ -28,7 +29,6 @@ export interface NachaDepositEntry {
 const LINE_LEN = 94;
 const BLOCK_FACTOR = 10;
 const CONTROL_OVERHEAD_RECORDS = 4;
-const ROUTING_DIGITS = 9;
 const ORIGIN_MIN_DIGITS = 9;
 const ORIGIN_MAX_DIGITS = 10;
 const HASH_MODULUS = 10_000_000_000;
@@ -46,11 +46,6 @@ function padNum(val: number | string, width: number): string {
   return String(val).padStart(width, '0').slice(-width);
 }
 
-function requireRouting(routing: string, label: string): string {
-  const digits = routing.replaceAll(/\D/g, '');
-  if (digits.length !== ROUTING_DIGITS) fail('INVALID_INPUT', `${label} must be a 9-digit ABA routing number.`);
-  return digits;
-}
 
 function buildHeaders(orig: NachaOriginator, destRouting: string, origDigits: string, mod: string) {
   const d = orig.effectiveDateYymmdd;
@@ -66,7 +61,7 @@ function buildHeaders(orig: NachaOriginator, destRouting: string, origDigits: st
 }
 
 function buildEntryRecord(entry: NachaDepositEntry, originPrefix8: string, traceSeq: number) {
-  const routing = requireRouting(entry.routingNumber, `Routing for ${entry.employeeId}`);
+  const routing = parseAbaRouting(entry.routingNumber, `Routing for ${entry.employeeId}`);
   const amount = assertNonNegativeCents(entry.amountCents, 'NACHA amount');
   const txCode = entry.accountType === 'savings' ? '32' : '22';
   const line =
@@ -101,7 +96,7 @@ export function generateNachaFile(options: {
   fileIdModifier?: string;
 }): string {
   if (options.entries.length === 0) fail('INVALID_INPUT', 'NACHA batch requires at least one direct-deposit entry.');
-  const destRouting = requireRouting(options.originator.immediateDestinationRouting, 'Immediate destination');
+  const destRouting = parseAbaRouting(options.originator.immediateDestinationRouting, 'Immediate destination');
   const origDigits = options.originator.immediateOriginId.replaceAll(/\D/g, '');
   if (origDigits.length < ORIGIN_MIN_DIGITS || origDigits.length > ORIGIN_MAX_DIGITS) {
     fail('INVALID_INPUT', 'Immediate origin ID must be 9 or 10 digits.');

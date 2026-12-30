@@ -8,6 +8,7 @@ import { sumCents } from '../core/money.ts';
 import type { PayRunResult, PayStub } from '../engine/types.ts';
 import { isIsoDate } from '../support/license-dates.ts';
 import type { TaxYear } from '../tax-tables/types.ts';
+import { form941DueDate, nextIrsBusinessDay } from './irs-calendar.ts';
 
 const NEXT_DAY_THRESHOLD_CENTS = 10_000_000;
 const FUTA_DEPOSIT_THRESHOLD_CENTS = 50_000;
@@ -70,7 +71,7 @@ export function monthlyDepositDueDate(payDate: string): string {
   const month = Number(payDate.slice(5, 7));
   const nextMonth = month === 12 ? 1 : month + 1;
   const nextYear = month === 12 ? year + 1 : year;
-  return `${String(nextYear)}-${pad2(nextMonth)}-15`;
+  return nextIrsBusinessDay(`${String(nextYear)}-${pad2(nextMonth)}-15`);
 }
 
 function quarterOf(payDate: string): 1 | 2 | 3 | 4 {
@@ -81,15 +82,6 @@ function quarterOf(payDate: string): 1 | 2 | 3 | 4 {
   return 4;
 }
 
-function quarterFutaDueDate(taxYear: TaxYear, quarter: 1 | 2 | 3 | 4): string {
-  const map: Record<1 | 2 | 3 | 4, string> = {
-    1: `${taxYear}-04-30`,
-    2: `${taxYear}-07-31`,
-    3: `${taxYear}-10-31`,
-    4: `${taxYear + 1}-01-31`,
-  };
-  return map[quarter];
-}
 
 function stubFuta(stubs: readonly PayStub[]): number {
   return sumCents(stubs.map((s) => s.taxes.employerFutaCents));
@@ -107,7 +99,7 @@ function ytdFutaThrough(runs: readonly PayRunResult[], run: PayRunResult): numbe
 
 function schedule941(totalCents: number, payDate: string): { readonly schedule: string; readonly dueDate: string } {
   if (totalCents >= NEXT_DAY_THRESHOLD_CENTS) {
-    return { schedule: 'Next-day deposit ($100,000 accumulated liability)', dueDate: nextCalendarDay(payDate) };
+    return { schedule: 'Next-day deposit ($100,000 accumulated liability)', dueDate: nextIrsBusinessDay(nextCalendarDay(payDate)) };
   }
   return { schedule: 'Monthly depositor (15th of the following month)', dueDate: monthlyDepositDueDate(payDate) };
 }
@@ -120,12 +112,12 @@ function schedule940(
   if (ytdFutaCents > FUTA_DEPOSIT_THRESHOLD_CENTS) {
     return {
       schedule: 'Quarterly FUTA deposit (accumulated FUTA exceeds $500)',
-      dueDate: quarterFutaDueDate(taxYear, quarterOf(payDate)),
+      dueDate: form941DueDate(taxYear, quarterOf(payDate)),
     };
   }
   return {
     schedule: 'Annual FUTA deposit with Form 940 (accumulated FUTA is $500 or less)',
-    dueDate: `${taxYear + 1}-01-31`,
+    dueDate: nextIrsBusinessDay(`${taxYear + 1}-01-31`),
   };
 }
 

@@ -16,6 +16,8 @@ export {
   PayrollError,
   RATE_SCALE_PPM,
   sumCents,
+  isPlausibleSsn,
+  isValidAbaRouting,
   type PayrollErrorCode,
 } from './core/index.ts';
 export {

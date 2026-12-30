@@ -2,11 +2,19 @@
  * Local UI export packets: pay stubs, Form 941, W-2, NACHA, and GL journals.
  */
 import { fail } from '../core/errors.ts';
-import { buildEftpsRunDepositPacket } from '../filings/eftps-deposit.ts';
-import { buildStoreEfw2Packet, buildStoreStateUiPacket } from '../filings/store-exports.ts';
-import type { Efw2RvMode } from '../filings/efw2.ts';
-import { generateNachaFile, type NachaDepositEntry } from '../filings/nacha.ts';
-import { buildForm941Workpaper, buildW2W3Workpaper } from '../filings/workpapers.ts';
+import {
+  buildEftpsRunDepositPacket,
+  buildForm940Workpaper,
+  buildForm941Workpaper,
+  buildStoreEfw2Packet,
+  buildStoreStateUiPacket,
+  buildW2W3Workpaper,
+  generateNachaFile,
+  type Efw2RvMode,
+  type NachaDepositEntry,
+} from '../filings/index.ts';
+import { renderPrintable940, renderPrintable941, renderPrintableW2W3 } from '../filings/printable-forms.ts';
+import { requireFormEmployer } from '../filings/filing-identity.ts';
 import { buildPayRunAccrualJournal } from '../remittance/gl-reconcile.ts';
 import { loadPayrollStore } from '../remittance/store.ts';
 import type { PayrollStoreSnapshot } from '../remittance/types.ts';
@@ -36,20 +44,54 @@ export function exportPayStubs(payrollDataDir: string, runId: string, vault: Vau
   return jsonPacket(`pay-stubs-${run.runId}.json`, { companyName: snap.companyName, run });
 }
 
-/** Builds a Form 941 workpaper packet for a quarter. */
-export function exportForm941(payrollDataDir: string, quarter: 1 | 2 | 3 | 4, vault: VaultKeyOptions): ExportPacket {
-  const snap = loadPayrollStore(payrollDataDir, vault);
-  const runs = snap.payRuns.filter((r) => {
-    const month = Number(r.payDate.slice(5, 7));
-    return Math.ceil(month / 3) === quarter;
-  });
-  return jsonPacket(`form-941-${snap.taxYear}-Q${quarter}.json`, buildForm941Workpaper(snap.taxYear, quarter, runs));
+function wantsJson(format: string | undefined): boolean {
+  return format === 'json';
 }
 
-/** Builds a W-2 / W-3 workpaper packet. */
-export function exportW2(payrollDataDir: string, vault: VaultKeyOptions): ExportPacket {
+/** Builds a printable Form 941 packet, or JSON when requested. */
+export function exportForm941(
+  payrollDataDir: string,
+  quarter: 1 | 2 | 3 | 4,
+  vault: VaultKeyOptions,
+  format?: string,
+): ExportPacket {
   const snap = loadPayrollStore(payrollDataDir, vault);
-  return jsonPacket(`w2-${snap.taxYear}.json`, buildW2W3Workpaper(snap.taxYear, snap.payRuns));
+  const runs = snap.payRuns.filter((r) => Math.ceil(Number(r.payDate.slice(5, 7)) / 3) === quarter);
+  if (wantsJson(format)) {
+    return jsonPacket(`form-941-${snap.taxYear}-Q${quarter}.json`, buildForm941Workpaper(snap.taxYear, quarter, runs));
+  }
+  return {
+    filename: `form-941-${snap.taxYear}-Q${quarter}.html`,
+    contentType: 'text/html; charset=utf-8',
+    body: renderPrintable941(snap, quarter),
+  };
+}
+
+/** Builds a printable Form 940 packet, or JSON when requested. */
+export function exportForm940(payrollDataDir: string, vault: VaultKeyOptions, format?: string): ExportPacket {
+  const snap = loadPayrollStore(payrollDataDir, vault);
+  if (wantsJson(format)) {
+    return jsonPacket(`form-940-${snap.taxYear}.json`, buildForm940Workpaper(snap.taxYear, snap.payRuns));
+  }
+  requireFormEmployer(snap);
+  return {
+    filename: `form-940-${snap.taxYear}.html`,
+    contentType: 'text/html; charset=utf-8',
+    body: renderPrintable940(snap),
+  };
+}
+
+/** Builds a printable W-2 / W-3 packet, or JSON when requested. */
+export function exportW2(payrollDataDir: string, vault: VaultKeyOptions, format?: string): ExportPacket {
+  const snap = loadPayrollStore(payrollDataDir, vault);
+  if (wantsJson(format)) {
+    return jsonPacket(`w2-${snap.taxYear}.json`, buildW2W3Workpaper(snap.taxYear, snap.payRuns, snap.employees));
+  }
+  return {
+    filename: `w2-w3-${snap.taxYear}.html`,
+    contentType: 'text/html; charset=utf-8',
+    body: renderPrintableW2W3(snap),
+  };
 }
 
 function nachaEntries(snap: PayrollStoreSnapshot, runId: string): NachaDepositEntry[] {

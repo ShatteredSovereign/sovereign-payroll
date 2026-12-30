@@ -13,3 +13,4 @@ export {
   RATE_SCALE_PPM,
   sumCents,
 } from './money.ts';
+export { isPlausibleSsn, isValidAbaRouting, parseAbaRouting, parseSsnDigits } from './identifiers.ts';

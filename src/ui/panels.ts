@@ -41,11 +41,12 @@ function runsInQuarter(runs: readonly PayRunResult[], quarter: Quarter): readonl
 }
 
 function stubRows(run: PayRunResult): string {
-  if (run.stubs.length === 0) return '<tr><td colspan="8" class="muted">No stubs in this run.</td></tr>';
+  if (run.stubs.length === 0) return '<tr><td colspan="9" class="muted">No stubs in this run.</td></tr>';
   return run.stubs
     .map((s) => {
       const fica = s.taxes.employeeSsCents + s.taxes.employeeMedicareCents + s.taxes.additionalMedicareCents;
-      return `<tr><td>${escapeHtml(s.fullName)}</td><td>${escapeHtml(s.stateCode)}</td><td class="num">${usd(s.grossPayCents)}</td><td class="num">${usd(s.totalPreTaxCents)}</td><td class="num">${usd(s.taxes.federalIncomeTaxCents)}</td><td class="num">${usd(fica)}</td><td class="num">${usd(s.taxes.stateIncomeTaxCents)}</td><td class="num emerald">${usd(s.netPayCents)}</td></tr>`;
+      const sdi = s.taxes.employeeSdiPfmlCents;
+      return `<tr><td>${escapeHtml(s.fullName)}</td><td>${escapeHtml(s.stateCode)}</td><td class="num">${usd(s.grossPayCents)}</td><td class="num">${usd(s.totalPreTaxCents)}</td><td class="num">${usd(s.taxes.federalIncomeTaxCents)}</td><td class="num">${usd(fica)}</td><td class="num">${usd(s.taxes.stateIncomeTaxCents)}</td><td class="num">${usd(sdi)}</td><td class="num emerald">${usd(s.netPayCents)}</td></tr>`;
     })
     .join('');
 }
@@ -56,7 +57,7 @@ function runDetail(run: PayRunResult, index: number): string {
   return [
     `<div class="run-detail" id="run-detail-${index}" data-run-index="${index}"${hidden}>`,
     `<h3>Run ${escapeHtml(run.runId)} · ${escapeHtml(run.periodStart)} to ${escapeHtml(run.periodEnd)} · Paid ${escapeHtml(run.payDate)}</h3>`,
-    '<div class="table-wrap"><table><thead><tr><th>Employee</th><th>State</th><th class="num">Gross</th><th class="num">Pre-Tax</th><th class="num">Fed W/H</th><th class="num">Employee FICA</th><th class="num">State W/H</th><th class="num">Net Pay</th></tr></thead><tbody>',
+    '<div class="table-wrap"><table><thead><tr><th>Employee</th><th>State</th><th class="num">Gross</th><th class="num">Pre-Tax</th><th class="num">Fed W/H</th><th class="num">Employee FICA</th><th class="num">State W/H</th><th class="num">SDI / PFML</th><th class="num">Net Pay</th></tr></thead><tbody>',
     stubRows(run),
     '</tbody></table></div>',
     `<p class="hint">Run totals: gross ${usd(t.grossPayCents)} · employee taxes ${usd(t.totalEmployeeTaxesCents)} · employer taxes ${usd(t.totalEmployerTaxesCents)} · net pay ${usd(t.totalNetPayCents)}</p>`,
@@ -175,15 +176,20 @@ function form941Block(taxYear: TaxYear, quarter: Quarter, runs: readonly PayRunR
   const f = buildForm941Workpaper(taxYear, quarter, runsInQuarter(runs, quarter));
   const hidden = quarter === 1 ? '' : ' hidden';
   const lines: readonly [string, string][] = [
-    ['Line 1 · Employees paid', String(f.line1EmployeeCount)],
+    ['Line 1 · Employees paid for the period including the 12th', String(f.line1EmployeeCount)],
     ['Line 2 · Wages, tips, other compensation', usd(f.line2WagesTipsCents)],
     ['Line 3 · Federal income tax withheld', usd(f.line3FederalIncomeTaxWithheldCents)],
     ['Line 5a · Taxable Social Security wages', usd(f.line5aTaxableSsWagesCents)],
-    ['Line 5a · Social Security tax (both sides)', usd(f.line5aSsTaxBothSidesCents)],
+    ['Line 5a · Social Security tax (wages × 0.124)', usd(f.line5aSsTaxBothSidesCents)],
+    ['Line 5b · Taxable Social Security tips', usd(f.line5bTaxableSsTipsCents)],
     ['Line 5c · Taxable Medicare wages', usd(f.line5cTaxableMedicareWagesCents)],
-    ['Line 5c · Medicare tax (both sides)', usd(f.line5cMedicareTaxBothSidesCents)],
+    ['Line 5c · Medicare tax (wages × 0.029)', usd(f.line5cMedicareTaxBothSidesCents)],
     ['Line 5d · Additional Medicare tax', usd(f.line5dAdditionalMedicareTaxCents)],
+    ['Line 5e · Total Social Security and Medicare taxes', usd(f.line5eTotalSsMedicareCents)],
     ['Line 6 · Total taxes before adjustments', usd(f.line6TotalTaxesCents)],
+    ['Line 7 · Fractions of cents', usd(f.line7FractionsOfCentsCents)],
+    ['Line 10 · Total taxes after adjustments', usd(f.line10TotalTaxesAfterAdjustmentsCents)],
+    ['Due date', f.dueDate],
   ];
   const rows = lines.map(([l, v]) => `<tr><td>${l}</td><td class="num">${v}</td></tr>`).join('');
   return `<div class="quarter-detail" data-quarter="${quarter}"${hidden}><h3>Form 941 · ${taxYear} Q${quarter}</h3><div class="table-wrap"><table><tbody>${rows}</tbody></table></div></div>`;
@@ -200,10 +206,13 @@ function form940AndW2(snap: PayrollStoreSnapshot): string {
   return [
     '<div class="split"><div class="table-wrap"><h3>Form 940 · Annual FUTA</h3><table><tbody>',
     taxLine('Part 2 Line 3 · Total payments', f940.part2Line3TotalPaymentsCents),
+    taxLine('Part 2 Line 4 · Exempt payments', f940.part2Line4ExemptPaymentsCents),
+    taxLine('Part 2 Line 5 · Wages over $7,000', f940.part2Line5ExcessOverWageBaseCents),
     taxLine('Part 2 Line 7 · Taxable FUTA wages', f940.part2Line7TotalTaxableFutaWagesCents),
     taxLine('Part 2 Line 8 · Base FUTA 0.6% before adjustments', f940.part2Line8FutaTaxBeforeAdjustmentsCents),
-    taxLine('Schedule A · State FUTA credit reduction', f940.scheduleATotalCreditReductionCents),
-    taxLine('Total FUTA (base + credit reduction)', f940.totalFutaTaxCents),
+    taxLine('Line 11 · Schedule A credit reduction', f940.part2Line11CreditReductionCents),
+    taxLine('Line 12 · Total FUTA tax', f940.part2Line12TotalFutaCents),
+    `<tr><td>Form 940 due date</td><td class="num">${escapeHtml(f940.dueDate)}</td></tr>`,
     '</tbody></table></div><div>',
     `<h3>W-2 / W-3 Summary · ${w3.employeeCount} W-2s</h3>`,
     `<p class="hint">W-3 Box 1 wages ${usd(w3.w3Box1TotalWagesCents)} · Box 2 federal withheld ${usd(w3.w3Box2TotalFedWithheldCents)} · Box 4 SS tax ${usd(w3.w3Box4TotalSsTaxCents)} · Box 6 Medicare tax ${usd(w3.w3Box6TotalMedicareTaxCents)}</p>`,

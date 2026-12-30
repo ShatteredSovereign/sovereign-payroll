@@ -15,9 +15,12 @@ import type { Efw2EmployeeWage, Efw2Employer } from './efw2-types.ts';
 export type { Efw2EmployeeWage, Efw2Employer };
 
 function withEmployerAccount(emp: Efw2EmployeeWage, employer: Efw2Employer): Efw2EmployeeWage {
-  if (emp.stateEmployerAccountNumber !== undefined) return emp;
-  if (employer.stateEmployerAccountNumber === undefined) return emp;
-  return { ...emp, stateEmployerAccountNumber: employer.stateEmployerAccountNumber };
+  const withState = emp.stateCode === undefined || emp.stateCode.length === 0
+    ? { ...emp, stateCode: employer.stateCode }
+    : emp;
+  if (withState.stateEmployerAccountNumber !== undefined) return withState;
+  if (employer.stateEmployerAccountNumber === undefined) return withState;
+  return { ...withState, stateEmployerAccountNumber: employer.stateEmployerAccountNumber };
 }
 
 function employeeBlock(emp: Efw2EmployeeWage, taxYear: TaxYear): string[] {

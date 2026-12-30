@@ -71,7 +71,7 @@ function computeIncomeTaxes(options: {
   const stateIncomeTaxCents = computePeriodStateTaxCents({
     periodTaxableWagesCents: stateTaxable,
     stateCode: employee.stateCode,
-    filingStatus: employee.filingStatus,
+    filingStatus: employee.stateFilingStatus ?? employee.filingStatus,
     taxYear: options.taxYear,
     frequency: employee.payFrequency,
     allowances: employee.stateWithholdingAllowances ?? 0,

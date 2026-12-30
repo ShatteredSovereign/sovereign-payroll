@@ -82,7 +82,7 @@ describe('0.2.11 LAWATS 512-byte TXT/CSV, LDR RV, AccuWage, UI polish & CPA demo
     assert.equal(usd(1898000), '$18,980.00');
     assert.equal(usd(-123456), '-$1,234.56');
     assert.ok(renderPayrollDashboardHtml(loadPayrollStore(mkdtempSync(join(tmpdir(), 'spay-css-')))).includes('top:72px;bottom:auto'));
-    const form = new Map([['id', 'E1'], ['fullName', 'Catherine Dupuis'], ['ssn', '123-45-6789'], ['payType', 'salary'], ['rate', '72000'], ['payFrequency', 'monthly'], ['filingStatus', 'married'], ['stateCode', 'LA'], ['sCorpHealthAnnual', '7800']]);
+    const form = new Map([['id', 'E1'], ['fullName', 'Catherine Dupuis'], ['ssn', '123-45-6789'], ['payType', 'salary'], ['rate', '72000'], ['payFrequency', 'monthly'], ['filingStatus', 'married'], ['stateCode', 'LA'], ['sCorpHealthAnnual', '7800'], ['streetAddress', '10 River Rd'], ['city', 'Baton Rouge'], ['zipCode', '70801']]);
     const parsed = parseEmployeeForm(form, undefined);
     assert.equal(parsed.isGreaterThan2PercentShareholder, true);
     assert.equal(parsed.sCorpHealthInsuranceAnnualCents, 780_000);
@@ -92,7 +92,7 @@ describe('0.2.11 LAWATS 512-byte TXT/CSV, LDR RV, AccuWage, UI polish & CPA demo
       const dir = resolvePayrollDataDir(null, baseDir);
     try {
       const run = calculatePayRun({ runId: '2026-01', taxYear: 2026, periodStart: '2026-01-01', periodEnd: '2026-01-31', payDate: '2026-01-31', employees: [parsed], entries: [{ employeeId: 'E1' }] });
-      const snap = { ...loadPayrollStore(dir, { companyName: 'Bayou Timber Supply LLC', taxYear: 2026 }), ein: '72-1234567', stateCode: 'LA' as const, employees: [parsed], payRuns: [run] };
+      const snap = { ...loadPayrollStore(dir, { companyName: 'Bayou Timber Supply LLC', taxYear: 2026 }), ein: '72-1234567', stateCode: 'LA' as const, streetAddress: '10 River Rd', city: 'Baton Rouge', zipCode: '70801', contactName: 'Catherine Dupuis', contactEmail: 'cpa@bayou.example', ssaUserId: 'BSOUSER1', stateUiAccountNumber: '1234567', employees: [parsed], payRuns: [run] };
       savePayrollStore(dir, snap);
       const html = renderPayrollDashboardHtml(snap);
       assert.ok(html.includes('Bayou Timber Supply LLC · Tax Year 2026</span>'));
@@ -133,6 +133,7 @@ describe('0.2.11 LAWATS 512-byte TXT/CSV, LDR RV, AccuWage, UI polish & CPA demo
       payFrequency: 'biweekly',
       filingStatus: 'single',
       stateCode: 'LA',
+      streetAddress: '10 River Rd', city: 'Baton Rouge', zipCode: '70801',
       preTax401kCents: 20000,
       preTaxSection125Cents: 15000,
       isGreaterThan2PercentShareholder: true,
@@ -155,7 +156,7 @@ describe('0.2.11 LAWATS 512-byte TXT/CSV, LDR RV, AccuWage, UI polish & CPA demo
     assert.equal(stub.preTaxSection125Cents, 15000);
 
     const snap = loadPayrollStore(dir, { companyName: 'CPA Demo LLC', taxYear: 2026 });
-    savePayrollStore(dir, { ...snap, ein: '72-1234567', employees: [emp], payRuns: [run] });
+    savePayrollStore(dir, { ...snap, ein: '72-1234567', stateCode: 'LA', streetAddress: '10 River Rd', city: 'Baton Rouge', zipCode: '70801', contactName: 'Alex Morgan', contactEmail: 'cpa@bayou.example', ssaUserId: 'BSOUSER1', stateUiAccountNumber: '1234567', employees: [emp], payRuns: [run] });
 
     const efw2Ldr = exportEfw2(dir, 'la-ldr', {});
     assert.ok(efw2Ldr.filename.includes('la-ldr') && efw2Ldr.body.includes('RV'));

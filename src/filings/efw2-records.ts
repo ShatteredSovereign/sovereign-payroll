@@ -67,6 +67,10 @@ const RS_TAX_WAGES_POS = 276;
 const RS_TAX_WH_POS = 287;
 const RS_ACCOUNT_POS = 248;
 const RS_ACCOUNT_WIDTH = 20;
+const RS_LOCATION_POS = 73;
+const RS_DELIVERY_POS = 95;
+const RS_CITY_POS = 117;
+const RS_ZIP_POS = 141;
 const TY2026 = 2026;
 const RO_TY2025_BLANK_FIRST = 155;
 const RO_TY2025_BLANK_LAST = 253;
@@ -204,10 +208,24 @@ function rsAccountNumber(emp: Efw2EmployeeWage): string {
   return (emp.stateEmployerAccountNumber ?? '').replaceAll(/[^\x20-\x7E]/g, '');
 }
 
+function putRsAddress(rec: string[], emp: Efw2EmployeeWage, state: string): void {
+  putText(rec, RS_LOCATION_POS, EFW2_W.addr, emp.streetAddress ?? '');
+  putText(rec, RS_DELIVERY_POS, EFW2_W.addr, emp.streetAddress ?? '');
+  putText(rec, RS_CITY_POS, EFW2_W.addr, emp.city ?? '');
+  putText(rec, RS_STATE_POS, EFW2_W.state, state);
+  putText(rec, RS_ZIP_POS, EFW2_W.zip5, splitZip(emp.zipCode ?? '').zip5);
+}
+
+function rsStateCode(emp: Efw2EmployeeWage): string {
+  const state = (emp.stateCode ?? '').toUpperCase();
+  if (state.length !== 2) fail('INVALID_INPUT', 'Employee work state is required on the RS wage record.');
+  return state;
+}
+
 /** RS State Wage Record. FIPS numeric codes occupy positions 3-4 and 274-275. */
 export function buildRsRecord(emp: Efw2EmployeeWage, taxYear: TaxYear): string {
   const rec = blankRecord();
-  const state = (emp.stateCode ?? 'LA').toUpperCase();
+  const state = rsStateCode(emp);
   const fips = fipsNumericCode(state);
   const wages = emp.stateWagesCents ?? emp.wagesCents;
   putText(rec, 1, EFW2_W.id, 'RS');
@@ -216,7 +234,7 @@ export function buildRsRecord(emp: Efw2EmployeeWage, taxYear: TaxYear): string {
   putText(rec, RS_FIRST_POS, EFW2_W.first, emp.firstName);
   putText(rec, RS_MID_POS, EFW2_W.first, emp.middleName ?? '');
   putText(rec, RS_LAST_POS, EFW2_W.last, emp.lastName);
-  putText(rec, RS_STATE_POS, EFW2_W.state, state);
+  putRsAddress(rec, emp, state);
   putText(rec, RS_PERIOD_POS, EFW2_W.period, `12${taxYear}`);
   putCents(rec, RS_UI_WAGES_POS, EFW2_W.money11, wages);
   putCents(rec, RS_UI_TAXABLE_POS, EFW2_W.money11, wages);

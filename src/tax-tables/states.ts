@@ -9,6 +9,7 @@ import { computeCaMethodBAnnualCents } from './states-ca-method-b.ts';
 import { STATE_TAX_REGISTRY } from './states-data.ts';
 import { computeNyMethodIiAnnualCents } from './states-ny-method-ii.ts';
 import { PRIORITY_PROGRESSIVE_2026 } from './states-progressive.ts';
+import { REST_PROGRESSIVE_2026 } from './states-progressive-rest.ts';
 import type { FilingStatus, StateCode, StateTaxRule, StateYearOverride, TaxBracket, TaxYear } from './types.ts';
 
 /** Looks up a state tax rule by 2-letter code (fail-closed via ReadonlyMap, FM-026). */
@@ -45,8 +46,12 @@ function laMarriedDeduction(status: FilingStatus, code: '0' | '1' | '2' | undefi
   return status === 'married' || status === 'head_of_household';
 }
 
+function progressiveSchedule(code: StateTaxRule['code']) {
+  return PRIORITY_PROGRESSIVE_2026.get(code) ?? REST_PROGRESSIVE_2026.get(code);
+}
+
 function progressiveParams(code: StateTaxRule['code'], filingStatus: FilingStatus): ResolvedStateParams | undefined {
-  const progressive = PRIORITY_PROGRESSIVE_2026.get(code);
+  const progressive = progressiveSchedule(code);
   if (!progressive) return undefined;
   const married = marriedLike(filingStatus);
   return {
@@ -170,7 +175,11 @@ export function computeAnnualStateTaxCents(options: {
   const method = methodAnnualTax(options);
   if (method !== undefined) return method;
   const params = resolveStateParams(rule, options.taxYear, options.filingStatus, options.laStandardDeductionCode);
-  const afterDed = Math.max(0, options.annualTaxableWagesCents - params.stdDeductionCents - params.personalExemptionCents);
+  const exemptionUnits = options.allowances !== undefined && options.allowances > 0 ? options.allowances : 1;
+  const afterDed = Math.max(
+    0,
+    options.annualTaxableWagesCents - params.stdDeductionCents - params.personalExemptionCents * exemptionUnits,
+  );
   const netAnnual = Math.max(0, afterDed - params.taxableThresholdCents);
   const raw = params.brackets ? evaluateBracketsCents(netAnnual, params.brackets) : applyRatePpm(netAnnual, params.ratePpm);
   return Math.max(0, raw - params.taxCreditCents);

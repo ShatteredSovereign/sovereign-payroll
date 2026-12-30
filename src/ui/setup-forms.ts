@@ -45,19 +45,56 @@ function companyIdentityFields(snap: PayrollStoreSnapshot, profile: EntityProfil
     secretInput('ein', 'EIN', displayEin(fromProfile(profile, 'ein') ?? snap.ein)),
     selectInput('entityType', 'Entity type', pick(fromProfile(profile, 'entityType'), snap.entityType ?? 'smllc'), ENTITY_OPTIONS),
     textInput('state', 'State', pick(fromProfile(profile, 'state'), snap.stateCode ?? ''), 'maxlength="2" required'),
-    ...identityExtras(profile),
+    ...identityExtras(profile, snap),
   ].join('');
 }
 
-function identityExtras(profile: EntityProfile | null): string[] {
-  const parish = profile === null ? '' : profile.parish;
-  const address = profile === null ? '' : profile.addressText;
-  const industry = profile === null ? '' : profile.industry;
-  const yearEnd = profile === null ? '12-31' : profile.fiscalYearEnd;
-  const basis = profile === null ? 'accrual' : profile.accountingMethod;
+function profileStreet(profile: EntityProfile | null, snap: PayrollStoreSnapshot): string {
+  if (snap.streetAddress !== undefined && snap.streetAddress.length > 0) return snap.streetAddress;
+  if (profile === null) return '';
+  return typeof profile.address === 'object' ? profile.address.line1 : profile.addressText;
+}
+
+function profileCity(profile: EntityProfile | null, snap: PayrollStoreSnapshot): string {
+  if (snap.city !== undefined && snap.city.length > 0) return snap.city;
+  if (profile !== null && typeof profile.address === 'object') return profile.address.city;
+  return '';
+}
+
+function profileZip(profile: EntityProfile | null, snap: PayrollStoreSnapshot): string {
+  if (snap.zipCode !== undefined && snap.zipCode.length > 0) return snap.zipCode;
+  if (profile !== null && typeof profile.address === 'object') return profile.address.postalCode;
+  return '';
+}
+
+function profileText(profile: EntityProfile | null, key: 'parish' | 'addressText' | 'industry'): string {
+  return profile === null ? '' : profile[key];
+}
+
+function filingContactFields(snap: PayrollStoreSnapshot): string[] {
+  return [
+    textInput('contactEmail', 'Filing contact email', snap.contactEmail ?? '', 'maxlength="80"'),
+    textInput('contactPhone', 'Filing contact phone', snap.contactPhone ?? '', 'maxlength="15"'),
+    textInput('ssaUserId', 'SSA Business Services Online user ID', snap.ssaUserId ?? '', 'maxlength="8"'),
+    textInput('stateUiAccount', 'State unemployment account number', snap.stateUiAccountNumber ?? '', 'maxlength="20"'),
+    textInput('stateWithholdingAccount', 'State withholding account number', snap.stateWithholdingAccountNumber ?? '', 'maxlength="20"'),
+  ];
+}
+
+function identityExtras(profile: EntityProfile | null, snap: PayrollStoreSnapshot): string[] {
+  const parish = profileText(profile, 'parish');
+  const address = profileText(profile, 'addressText');
+  const industry = profileText(profile, 'industry');
+  const yearEnd = profile?.fiscalYearEnd ?? '12-31';
+  const basis = profile?.accountingMethod ?? 'accrual';
   return [
     textInput('parish', 'Parish / county', parish, 'maxlength="80"'),
     textInput('address', 'Address', address, 'maxlength="240"'),
+    textInput('streetAddress', 'Street address for filings', profileStreet(profile, snap), 'maxlength="80"'),
+    textInput('city', 'City', profileCity(profile, snap), 'maxlength="40"'),
+    textInput('zipCode', 'ZIP code', profileZip(profile, snap), 'maxlength="10"'),
+    textInput('contactName', 'Filing contact name', snap.contactName ?? '', 'maxlength="40"'),
+    ...filingContactFields(snap),
     textInput('industry', 'Industry', industry, 'maxlength="80"'),
     textInput('fiscalYearEnd', 'Fiscal year end (month-day)', yearEnd, 'maxlength="5"'),
     selectInput('accountingBasis', 'Accounting basis', basis, [['cash', 'Cash'], ['accrual', 'Accrual'], ['hybrid', 'Hybrid']]),
@@ -110,8 +147,16 @@ export function renderEmployeeForm(snap: PayrollStoreSnapshot, csrf: string): st
     textInput('w4Step3', 'W-4 Step 3 credits (dollars)', '', ''),
     textInput('w4Step4a', 'W-4 Step 4a other income (dollars)', '', ''),
     textInput('w4Step4b', 'W-4 Step 4b deductions (dollars)', '', ''),
+    textInput('w4Step4c', 'W-4 Step 4c extra federal withholding (dollars)', '', ''),
+    textInput('streetAddress', 'Street address', '', 'maxlength="80"'),
+    textInput('city', 'City', '', 'maxlength="40"'),
+    textInput('zipCode', 'ZIP code', '', 'maxlength="10"'),
     textInput('stateCode', 'Work state', snap.stateCode ?? '', 'maxlength="2" required'),
+    selectInput('stateFilingStatus', 'State withholding filing status', 'single', STATUS_OPTIONS),
+    textInput('stateAllowances', 'State allowances or exemptions', '', 'inputmode="numeric"'),
+    selectInput('laL4Code', 'Louisiana L-4 deduction code', '', [['', 'Not Louisiana'], ['0', '0 — no deduction'], ['1', '1 — single / married filing separately'], ['2', '2 — married / head of household']]),
     textInput('stateWithholding', 'Extra state withholding (dollars)', '', ''),
+    checkInput('sdiExempt', 'Exempt from state disability or paid-leave withholding', false),
     textInput('sCorpHealthAnnual', '>2% S-Corp health insurance (annual dollars)', '', 'placeholder="0.00"'),
     secretInput('routingNumber', 'Direct deposit routing', ''),
     secretInput('accountNumber', 'Direct deposit account', ''),

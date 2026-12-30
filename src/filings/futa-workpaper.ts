@@ -13,6 +13,7 @@ import type { PayRunResult, PayStub } from '../engine/types.ts';
 import { futaCreditReductionPpm, listFutaCreditReductionStates } from '../tax-tables/federal-limits.ts';
 import { getFederalTaxTable } from '../tax-tables/federal.ts';
 import type { TaxYear } from '../tax-tables/types.ts';
+import { form940DueDate } from './irs-calendar.ts';
 
 /** Form 940 Schedule A credit-reduction row. */
 export interface Form940ScheduleARow {
@@ -34,9 +35,18 @@ export interface Form940Workpaper {
   readonly taxYear: TaxYear;
   readonly clientId?: string;
   readonly engagementId?: string;
+  readonly dueDate: string;
+  readonly line1aState: string;
   readonly part2Line3TotalPaymentsCents: number;
+  readonly part2Line4ExemptPaymentsCents: number;
+  readonly part2Line5ExcessOverWageBaseCents: number;
+  readonly part2Line6SubtotalCents: number;
   readonly part2Line7TotalTaxableFutaWagesCents: number;
   readonly part2Line8FutaTaxBeforeAdjustmentsCents: number;
+  readonly part2Line9AllExcludedCents: number;
+  readonly part2Line10SomeExcludedCents: number;
+  readonly part2Line11CreditReductionCents: number;
+  readonly part2Line12TotalFutaCents: number;
   readonly baseFutaRatePpm: number;
   readonly baseFutaTaxCents: number;
   readonly scheduleA: readonly Form940ScheduleARow[];
@@ -85,6 +95,26 @@ function stubBaseFutaCents(stub: PayStub, netRatePpm: number): number {
   return applyRatePpm(stub.taxes.futaTaxableWagesCents, netRatePpm);
 }
 
+function employeeFutaWages(stubs: readonly PayStub[]): ReadonlyMap<string, number> {
+  const byEmp = new Map<string, number>();
+  for (const stub of stubs) {
+    byEmp.set(stub.employeeId, (byEmp.get(stub.employeeId) ?? 0) + stub.grossPayCents);
+  }
+  return byEmp;
+}
+
+function excessOverWageBase(stubs: readonly PayStub[], wageBaseCents: number): number {
+  let excess = 0;
+  for (const wages of employeeFutaWages(stubs).values()) {
+    excess += Math.max(0, wages - wageBaseCents);
+  }
+  return excess;
+}
+
+function primaryState(stubs: readonly PayStub[]): string {
+  return stubs[0]?.stateCode ?? '';
+}
+
 /** Builds an annual Form 940 FUTA workpaper from all pay runs in a tax year. */
 export function buildForm940Workpaper(
   taxYear: TaxYear,
@@ -96,12 +126,23 @@ export function buildForm940Workpaper(
   const scheduleA = scheduleARows(taxYear, stubs, options?.creditReductionOverridesPpm);
   const baseFutaTaxCents = sumCents(stubs.map((s) => stubBaseFutaCents(s, table.futaNetRatePpm)));
   const scheduleATotalCreditReductionCents = sumCents(scheduleA.map((r) => r.creditReductionCents));
+  const line3 = sumCents(stubs.map((s) => s.grossPayCents + (s.sCorpHealthInsuranceCents ?? 0)));
+  const line4 = sumCents(stubs.map((s) => s.sCorpHealthInsuranceCents ?? 0));
+  const line5 = excessOverWageBase(stubs, table.futaWageBaseCents);
+  const line6 = line4 + line5;
+  const line7 = Math.max(0, line3 - line6);
   return {
-    form: '940',
-    taxYear,
-    part2Line3TotalPaymentsCents: sumCents(stubs.map((s) => s.grossPayCents + (s.sCorpHealthInsuranceCents ?? 0))),
-    part2Line7TotalTaxableFutaWagesCents: sumCents(stubs.map((s) => s.taxes.futaTaxableWagesCents)),
+    form: '940', taxYear, dueDate: form940DueDate(taxYear), line1aState: primaryState(stubs),
+    part2Line3TotalPaymentsCents: line3,
+    part2Line4ExemptPaymentsCents: line4,
+    part2Line5ExcessOverWageBaseCents: line5,
+    part2Line6SubtotalCents: line6,
+    part2Line7TotalTaxableFutaWagesCents: line7,
     part2Line8FutaTaxBeforeAdjustmentsCents: baseFutaTaxCents,
+    part2Line9AllExcludedCents: 0,
+    part2Line10SomeExcludedCents: 0,
+    part2Line11CreditReductionCents: scheduleATotalCreditReductionCents,
+    part2Line12TotalFutaCents: baseFutaTaxCents + scheduleATotalCreditReductionCents,
     baseFutaRatePpm: table.futaNetRatePpm,
     baseFutaTaxCents,
     scheduleA,
