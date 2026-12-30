@@ -58,7 +58,10 @@ export function exportForm941(
   const snap = loadPayrollStore(payrollDataDir, vault);
   const runs = snap.payRuns.filter((r) => Math.ceil(Number(r.payDate.slice(5, 7)) / 3) === quarter);
   if (wantsJson(format)) {
-    return jsonPacket(`form-941-${snap.taxYear}-Q${quarter}.json`, buildForm941Workpaper(snap.taxYear, quarter, runs));
+    const deposits = snap.remittances
+      .filter((r) => r.kind === 'FEDERAL_941' && r.periodKey === `${snap.taxYear}-Q${quarter}`)
+      .reduce((sum, r) => sum + r.paidAmountCents, 0);
+    return jsonPacket(`form-941-${snap.taxYear}-Q${quarter}.json`, buildForm941Workpaper(snap.taxYear, quarter, runs, deposits));
   }
   return {
     filename: `form-941-${snap.taxYear}-Q${quarter}.html`,
@@ -71,7 +74,10 @@ export function exportForm941(
 export function exportForm940(payrollDataDir: string, vault: VaultKeyOptions, format?: string): ExportPacket {
   const snap = loadPayrollStore(payrollDataDir, vault);
   if (wantsJson(format)) {
-    return jsonPacket(`form-940-${snap.taxYear}.json`, buildForm940Workpaper(snap.taxYear, snap.payRuns));
+    const deposits = snap.remittances
+      .filter((r) => r.kind === 'FEDERAL_940' && r.periodKey === String(snap.taxYear))
+      .reduce((sum, r) => sum + r.paidAmountCents, 0);
+    return jsonPacket(`form-940-${snap.taxYear}.json`, buildForm940Workpaper(snap.taxYear, snap.payRuns, { futaDepositedCents: deposits }));
   }
   requireFormEmployer(snap);
   return {

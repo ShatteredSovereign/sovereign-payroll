@@ -3,8 +3,8 @@
  * Amounts are shown in dollars. These are worksheets for keying or printing, not e-file.
  */
 import { fail } from '../core/errors.ts';
-import { formatCentsGrouped } from '../core/money.ts';
-import type { PayrollStoreSnapshot } from '../remittance/types.ts';
+import { formatCentsGrouped, sumCents } from '../core/money.ts';
+import type { PayrollStoreSnapshot, RemittanceRecord } from '../remittance/types.ts';
 import { requireFormEmployer } from './filing-identity.ts';
 import { buildForm940Workpaper } from './futa-workpaper.ts';
 import { buildForm941Workpaper } from './form-941.ts';
@@ -23,7 +23,7 @@ function page(title: string, body: string): string {
   return [
     '<!doctype html><html lang="en"><head><meta charset="utf-8"/>',
     `<title>${esc(title)}</title>`,
-    '<style>body{font-family:Georgia,serif;margin:24px;color:#111;} h1{font-size:1.3rem;} table{border-collapse:collapse;width:100%;margin:12px 0;} td,th{border:1px solid #444;padding:6px 8px;text-align:left;} td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;} .box{border:1px solid #444;padding:8px;margin:8px 0;} @media print{button{display:none;}}</style>',
+    '<style>body{font-family:Georgia,serif;margin:24px;color:#111;} h1{font-size:1.3rem;} table{border-collapse:collapse;width:100%;margin:12px 0;} td,th{border:1px solid #444;padding:6px 8px;text-align:left;} td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;} .box{border:1px solid #444;padding:8px;margin:8px 0;} .w2{display:grid;grid-template-columns:1fr 1fr;gap:0;} .w2 div{border:1px solid #444;padding:6px 8px;} @media print{button{display:none;}}</style>',
     '</head><body>',
     '<p><button type="button" onclick="window.print()">Print</button></p>',
     body,
@@ -45,11 +45,12 @@ function moneyRow(line: string, label: string, cents: number): string {
   return `<tr><td>${esc(line)}</td><td>${esc(label)}</td><td class="num">${usd(cents)}</td></tr>`;
 }
 
-/** Printable Form 941 for one quarter. */
-export function renderPrintable941(snap: PayrollStoreSnapshot, quarter: 1 | 2 | 3 | 4): string {
-  const runs = snap.payRuns.filter((r) => Math.ceil(Number(r.payDate.slice(5, 7)) / 3) === quarter);
-  const f = buildForm941Workpaper(snap.taxYear, quarter, runs);
-  const rows = [
+function depositsFor(rows: readonly RemittanceRecord[], kind: RemittanceRecord['kind'], periodKey: string): number {
+  return sumCents(rows.filter((r) => r.kind === kind && r.periodKey === periodKey).map((r) => r.paidAmountCents));
+}
+
+function form941Rows(f: ReturnType<typeof buildForm941Workpaper>): string {
+  return [
     `<tr><td>1</td><td>Number of employees paid for the period including the 12th</td><td class="num">${f.line1EmployeeCount}</td></tr>`,
     moneyRow('2', 'Wages, tips, and other compensation', f.line2WagesTipsCents),
     moneyRow('3', 'Federal income tax withheld', f.line3FederalIncomeTaxWithheldCents),
@@ -73,39 +74,71 @@ export function renderPrintable941(snap: PayrollStoreSnapshot, quarter: 1 | 2 | 
     moneyRow('13', 'Total deposits for this quarter', f.line13TotalDepositsCents),
     moneyRow('14', 'Balance due', f.line14BalanceDueCents),
     moneyRow('15', 'Overpayment', f.line15OverpaymentCents),
+    `<tr><td>16</td><td>${f.line16LessThan2500 ? 'Line 12 is less than $2,500; monthly liability is not required' : 'Monthly schedule depositor liability'}</td><td class="num">${f.line16LessThan2500 ? 'Yes' : 'No'}</td></tr>`,
+    moneyRow('16 month 1', 'Tax liability for month 1 of the quarter', f.line16Month1LiabilityCents),
+    moneyRow('16 month 2', 'Tax liability for month 2 of the quarter', f.line16Month2LiabilityCents),
+    moneyRow('16 month 3', 'Tax liability for month 3 of the quarter', f.line16Month3LiabilityCents),
+    moneyRow('16 total', 'Total liability for the quarter', f.line16TotalLiabilityCents),
   ].join('');
+}
+
+/** Printable Form 941 for one quarter. */
+export function renderPrintable941(snap: PayrollStoreSnapshot, quarter: 1 | 2 | 3 | 4): string {
+  const runs = snap.payRuns.filter((r) => Math.ceil(Number(r.payDate.slice(5, 7)) / 3) === quarter);
+  const deposits = depositsFor(snap.remittances, 'FEDERAL_941', `${snap.taxYear}-Q${quarter}`);
+  const f = buildForm941Workpaper(snap.taxYear, quarter, runs, deposits);
   return page(
     `Form 941 ${snap.taxYear} Q${quarter}`,
     `${employerHead(snap, `Form 941 Employer's Quarterly Federal Tax Return · ${snap.taxYear} Quarter ${quarter}`)}
      <p>Due date: ${esc(f.dueDate)}</p>
-     <table><thead><tr><th>Line</th><th>Description</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+     <table><thead><tr><th>Line</th><th>Description</th><th class="num">Amount</th></tr></thead><tbody>${form941Rows(f)}</tbody></table>
      <p>Worksheet for keying the official IRS Form 941. Not an e-file transmission.</p>`,
   );
 }
 
-/** Printable Form 940 for the tax year. */
-export function renderPrintable940(snap: PayrollStoreSnapshot): string {
-  const f = buildForm940Workpaper(snap.taxYear, snap.payRuns);
-  const rows = [
+function form940Rows(f: ReturnType<typeof buildForm940Workpaper>): string {
+  const part5 = f.part5Required
+    ? [
+      moneyRow('16a', 'First quarter FUTA liability', f.part5Line16aCents),
+      moneyRow('16b', 'Second quarter FUTA liability', f.part5Line16bCents),
+      moneyRow('16c', 'Third quarter FUTA liability', f.part5Line16cCents),
+      moneyRow('16d', 'Fourth quarter FUTA liability', f.part5Line16dCents),
+    ].join('')
+    : '<tr><td>16</td><td>Part 5 is not required because line 12 is $500 or less</td><td class="num">—</td></tr>';
+  return [
     `<tr><td>1a</td><td>State</td><td class="num">${esc(f.line1aState)}</td></tr>`,
     moneyRow('3', 'Total payments to all employees', f.part2Line3TotalPaymentsCents),
     moneyRow('4', 'Payments exempt from FUTA tax', f.part2Line4ExemptPaymentsCents),
     moneyRow('5', 'Payments to each employee over $7,000', f.part2Line5ExcessOverWageBaseCents),
     moneyRow('6', 'Subtotal (line 4 + line 5)', f.part2Line6SubtotalCents),
     moneyRow('7', 'Total taxable FUTA wages (line 3 − line 6)', f.part2Line7TotalTaxableFutaWagesCents),
-    moneyRow('8', 'FUTA tax before adjustments', f.part2Line8FutaTaxBeforeAdjustmentsCents),
+    moneyRow('8', 'FUTA tax before adjustments (line 7 × 0.006)', f.part2Line8FutaTaxBeforeAdjustmentsCents),
     moneyRow('9', 'All FUTA wages excluded from state unemployment tax', f.part2Line9AllExcludedCents),
     moneyRow('10', 'Some FUTA wages excluded or state tax paid late', f.part2Line10SomeExcludedCents),
     moneyRow('11', 'Credit reduction', f.part2Line11CreditReductionCents),
     moneyRow('12', 'Total FUTA tax after adjustments', f.part2Line12TotalFutaCents),
+    moneyRow('13', 'FUTA tax deposited for the year', f.part4Line13DepositedCents),
+    moneyRow('14', 'Balance due', f.part4Line14BalanceDueCents),
+    moneyRow('15a', 'Overpayment', f.part4Line15OverpaymentCents),
+    part5,
   ].join('');
+}
+
+/** Printable Form 940 for the tax year. */
+export function renderPrintable940(snap: PayrollStoreSnapshot): string {
+  const deposits = depositsFor(snap.remittances, 'FEDERAL_940', String(snap.taxYear));
+  const f = buildForm940Workpaper(snap.taxYear, snap.payRuns, { futaDepositedCents: deposits });
   return page(
     `Form 940 ${snap.taxYear}`,
     `${employerHead(snap, `Form 940 Employer's Annual Federal Unemployment (FUTA) Tax Return · ${snap.taxYear}`)}
      <p>Due date: ${esc(f.dueDate)}</p>
-     <table><thead><tr><th>Line</th><th>Description</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+     <table><thead><tr><th>Line</th><th>Description</th><th class="num">Amount</th></tr></thead><tbody>${form940Rows(f)}</tbody></table>
      <p>Worksheet for keying the official IRS Form 940. Not an e-file transmission.</p>`,
   );
+}
+
+function w2Cell(label: string, value: string): string {
+  return `<div><strong>${esc(label)}</strong><br/>${value}</div>`;
 }
 
 function w2Block(snap: PayrollStoreSnapshot, w: W2SummaryBox): string {
@@ -113,17 +146,22 @@ function w2Block(snap: PayrollStoreSnapshot, w: W2SummaryBox): string {
   return [
     '<div class="box">',
     `<h2>Form W-2 Wage and Tax Statement · ${snap.taxYear}</h2>`,
-    `<p>Employee: ${esc(w.fullName)} · SSN ***-**-${esc(w.ssnLast4 ?? '****')}<br/>${esc(addr || 'Address missing')}</p>`,
-    '<table><tbody>',
-    moneyRow('1', 'Wages, tips, other compensation', w.box1WagesCents),
-    moneyRow('2', 'Federal income tax withheld', w.box2FedWithheldCents),
-    moneyRow('3', 'Social Security wages', w.box3SsWagesCents),
-    moneyRow('4', 'Social Security tax withheld', w.box4SsTaxCents),
-    moneyRow('5', 'Medicare wages and tips', w.box5MedicareWagesCents),
-    moneyRow('6', 'Medicare tax withheld', w.box6MedicareTaxCents),
-    moneyRow('16', 'State wages', w.box16StateWagesCents),
-    moneyRow('17', 'State income tax', w.box17StateTaxCents),
-    '</tbody></table></div>',
+    '<div class="w2">',
+    w2Cell('a Employee SSN', `***-**-${esc(w.ssnLast4 ?? '****')}`),
+    w2Cell('b Employer EIN', esc(snap.ein ?? '')),
+    w2Cell('c Employer name, address, ZIP', `${esc(snap.companyName)}<br/>${esc(snap.streetAddress ?? '')}<br/>${esc(snap.city ?? '')}, ${esc(snap.stateCode ?? '')} ${esc(snap.zipCode ?? '')}`),
+    w2Cell('e Employee name', esc(w.fullName)),
+    w2Cell('f Employee address and ZIP', esc(addr)),
+    w2Cell('1 Wages, tips, other compensation', usd(w.box1WagesCents)),
+    w2Cell('2 Federal income tax withheld', usd(w.box2FedWithheldCents)),
+    w2Cell('3 Social Security wages', usd(w.box3SsWagesCents)),
+    w2Cell('4 Social Security tax withheld', usd(w.box4SsTaxCents)),
+    w2Cell('5 Medicare wages and tips', usd(w.box5MedicareWagesCents)),
+    w2Cell('6 Medicare tax withheld', usd(w.box6MedicareTaxCents)),
+    w2Cell('15 State', esc(w.stateCode)),
+    w2Cell('16 State wages', usd(w.box16StateWagesCents)),
+    w2Cell('17 State income tax', usd(w.box17StateTaxCents)),
+    '</div></div>',
   ].join('');
 }
 

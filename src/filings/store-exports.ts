@@ -73,6 +73,9 @@ function efw2WagesFromStore(snap: PayrollStoreSnapshot): Efw2EmployeeWage[] {
 /** Builds an SSA or Louisiana LDR LaWage EFW2 512-byte upload file from the payroll store. */
 export function buildStoreEfw2Packet(snap: PayrollStoreSnapshot, mode: Efw2RvMode = 'ssa'): FilingFilePacket {
   const employer = requireEfw2Employer(snap);
+  if (mode === 'la-ldr' && (snap.stateWithholdingAccountNumber ?? '').trim().length === 0) {
+    fail('INVALID_INPUT', 'Fill in Company Setup: state withholding account number before creating this filing.');
+  }
   const employees = efw2WagesFromStore(snap);
   const body = generateEfw2File({
     taxYear: snap.taxYear, employer, employees, rvMode: mode,

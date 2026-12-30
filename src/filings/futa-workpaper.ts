@@ -15,6 +15,8 @@ import { getFederalTaxTable } from '../tax-tables/federal.ts';
 import type { TaxYear } from '../tax-tables/types.ts';
 import { form940DueDate } from './irs-calendar.ts';
 
+const PART5_THRESHOLD_CENTS = 50_000;
+
 /** Form 940 Schedule A credit-reduction row. */
 export interface Form940ScheduleARow {
   readonly stateCode: string;
@@ -27,6 +29,7 @@ export interface Form940ScheduleARow {
 /** Optional CPA override of Schedule A credit-reduction rates, in ppm, keyed by state. */
 export interface Form940WorkpaperOptions {
   readonly creditReductionOverridesPpm?: Readonly<Record<string, number>>;
+  readonly futaDepositedCents?: number;
 }
 
 /** Annual IRS Form 940 FUTA tax return workpaper. */
@@ -47,6 +50,14 @@ export interface Form940Workpaper {
   readonly part2Line10SomeExcludedCents: number;
   readonly part2Line11CreditReductionCents: number;
   readonly part2Line12TotalFutaCents: number;
+  readonly part4Line13DepositedCents: number;
+  readonly part4Line14BalanceDueCents: number;
+  readonly part4Line15OverpaymentCents: number;
+  readonly part5Line16aCents: number;
+  readonly part5Line16bCents: number;
+  readonly part5Line16cCents: number;
+  readonly part5Line16dCents: number;
+  readonly part5Required: boolean;
   readonly baseFutaRatePpm: number;
   readonly baseFutaTaxCents: number;
   readonly scheduleA: readonly Form940ScheduleARow[];
@@ -115,6 +126,37 @@ function primaryState(stubs: readonly PayStub[]): string {
   return stubs[0]?.stateCode ?? '';
 }
 
+function quarterOfPayDate(payDate: string): 1 | 2 | 3 | 4 {
+  return Math.ceil(Number(payDate.slice(5, 7)) / 3) as 1 | 2 | 3 | 4;
+}
+
+function quarterFutaCents(runs: readonly PayRunResult[], quarter: 1 | 2 | 3 | 4, creditInQ4: number): number {
+  const base = sumCents(runs.filter((r) => quarterOfPayDate(r.payDate) === quarter)
+    .flatMap((r) => r.stubs.map((s) => s.taxes.employerFutaBaseCents ?? s.taxes.employerFutaCents)));
+  return quarter === 4 ? base + creditInQ4 : base;
+}
+
+function part4And5(
+  runs: readonly PayRunResult[],
+  line12: number,
+  credit: number,
+  deposited: number,
+): Pick<Form940Workpaper,
+  'part4Line13DepositedCents' | 'part4Line14BalanceDueCents' | 'part4Line15OverpaymentCents'
+  | 'part5Line16aCents' | 'part5Line16bCents' | 'part5Line16cCents' | 'part5Line16dCents' | 'part5Required'> {
+  const required = line12 > PART5_THRESHOLD_CENTS;
+  return {
+    part4Line13DepositedCents: deposited,
+    part4Line14BalanceDueCents: Math.max(0, line12 - deposited),
+    part4Line15OverpaymentCents: Math.max(0, deposited - line12),
+    part5Required: required,
+    part5Line16aCents: required ? quarterFutaCents(runs, 1, credit) : 0,
+    part5Line16bCents: required ? quarterFutaCents(runs, 2, credit) : 0,
+    part5Line16cCents: required ? quarterFutaCents(runs, 3, credit) : 0,
+    part5Line16dCents: required ? quarterFutaCents(runs, 4, credit) : 0,
+  };
+}
+
 /** Builds an annual Form 940 FUTA workpaper from all pay runs in a tax year. */
 export function buildForm940Workpaper(
   taxYear: TaxYear,
@@ -131,6 +173,9 @@ export function buildForm940Workpaper(
   const line5 = excessOverWageBase(stubs, table.futaWageBaseCents);
   const line6 = line4 + line5;
   const line7 = Math.max(0, line3 - line6);
+  const line8 = applyRatePpm(line7, table.futaNetRatePpm);
+  const line12 = line8 + scheduleATotalCreditReductionCents;
+  const deposited = Math.max(0, options?.futaDepositedCents ?? 0);
   return {
     form: '940', taxYear, dueDate: form940DueDate(taxYear), line1aState: primaryState(stubs),
     part2Line3TotalPaymentsCents: line3,
@@ -138,16 +183,17 @@ export function buildForm940Workpaper(
     part2Line5ExcessOverWageBaseCents: line5,
     part2Line6SubtotalCents: line6,
     part2Line7TotalTaxableFutaWagesCents: line7,
-    part2Line8FutaTaxBeforeAdjustmentsCents: baseFutaTaxCents,
+    part2Line8FutaTaxBeforeAdjustmentsCents: line8,
     part2Line9AllExcludedCents: 0,
     part2Line10SomeExcludedCents: 0,
     part2Line11CreditReductionCents: scheduleATotalCreditReductionCents,
-    part2Line12TotalFutaCents: baseFutaTaxCents + scheduleATotalCreditReductionCents,
+    part2Line12TotalFutaCents: line12,
+    ...part4And5(runs, line12, scheduleATotalCreditReductionCents, deposited),
     baseFutaRatePpm: table.futaNetRatePpm,
     baseFutaTaxCents,
     scheduleA,
     scheduleATotalCreditReductionCents,
-    totalFutaTaxCents: baseFutaTaxCents + scheduleATotalCreditReductionCents,
+    totalFutaTaxCents: line12,
     statutoryNotes: [
       'IRC §3301: net FUTA is 0.6% on the first $7,000 of FUTA wages ($42.00 at the wage base).',
       'IRC §3302: Schedule A credit reduction is additional FUTA when a state has unpaid Title XII advances.',

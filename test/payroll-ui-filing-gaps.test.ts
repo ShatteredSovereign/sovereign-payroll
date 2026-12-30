@@ -59,7 +59,11 @@ describe('payroll UI filing gaps from the desktop human test', () => {
     const w941 = buildForm941Workpaper(2026, 1, [january]);
     assert.equal(w941.line1EmployeeCount, 0);
     assert.equal(w941.line2WagesTipsCents, january.totals.grossPayCents);
-    assert.equal(w941.line5aSsTaxBothSidesCents, Math.round(w941.line5aTaxableSsWagesCents * 0.124));
+    assert.equal(w941.line5aTaxableSsWagesCents, january.totals.grossPayCents);
+    assert.equal(w941.line5aSsTaxBothSidesCents, Math.round(january.totals.grossPayCents * 0.124));
+    assert.equal(w941.line5cMedicareTaxBothSidesCents, Math.round(january.totals.grossPayCents * 0.029));
+    assert.equal(w941.line16Month1LiabilityCents, w941.line12TotalAfterCreditsCents);
+    assert.equal(w941.line16TotalLiabilityCents, w941.line12TotalAfterCreditsCents);
     assert.equal(w941.line5cMedicareTaxBothSidesCents, Math.round(w941.line5cTaxableMedicareWagesCents * 0.029));
     assert.equal(w941.dueDate, '2026-04-30');
     const march = calculatePayRun({
@@ -67,6 +71,19 @@ describe('payroll UI filing gaps from the desktop human test', () => {
       employees: workers, entries: workers.map((e) => ({ employeeId: e.id })),
     });
     assert.equal(buildForm941Workpaper(2026, 1, [january, march]).line1EmployeeCount, 2);
+    const observed = calculatePayRun({
+      runId: 'OBS', taxYear: 2026, payDate: '2026-01-16', periodStart: '2026-01-01', periodEnd: '2026-01-14',
+      employees: [
+        emp({ id: 'e1', fullName: 'Elena Vance', rateCents: 7_800_000 }),
+        emp({ id: 'e2', fullName: 'Marcus Fontenot', ssn: '219095678', rateCents: 5_200_000 }),
+      ],
+      entries: [{ employeeId: 'e1' }, { employeeId: 'e2' }],
+    });
+    const observed941 = buildForm941Workpaper(2026, 1, [observed]);
+    assert.equal(observed.totals.grossPayCents, 500_000);
+    assert.equal(observed941.line1EmployeeCount, 0);
+    assert.equal(observed941.line5aSsTaxBothSidesCents, 62_000);
+    assert.equal(observed941.line5cMedicareTaxBothSidesCents, 14_500);
   });
 
   it('rolls Form 940 and weekend due dates to the next IRS business day', () => {
@@ -80,6 +97,10 @@ describe('payroll UI filing gaps from the desktop human test', () => {
     assert.equal(f940.dueDate, '2027-02-01');
     assert.ok(f940.part2Line5ExcessOverWageBaseCents >= 0);
     assert.equal(f940.part2Line6SubtotalCents, f940.part2Line4ExemptPaymentsCents + f940.part2Line5ExcessOverWageBaseCents);
+    assert.equal(f940.part2Line8FutaTaxBeforeAdjustmentsCents, Math.round(f940.part2Line7TotalTaxableFutaWagesCents * 0.006));
+    assert.equal(f940.part4Line13DepositedCents, 0);
+    assert.equal(f940.part4Line14BalanceDueCents, f940.part2Line12TotalFutaCents);
+    assert.equal(f940.part5Required, false);
   });
 
   it('uses Tax Foundation 2026 Alabama brackets instead of a flattened 5% rate', () => {
@@ -113,7 +134,10 @@ describe('payroll UI filing gaps from the desktop human test', () => {
       assert.ok(html.includes('Form 940 annual FUTA (printable)'));
       assert.ok(html.includes('W-2 and W-3 forms (printable)'));
       assert.ok(html.includes('EFW2 for Social Security'));
+      assert.ok(html.includes('EFW2 for Louisiana withholding'));
+      assert.ok(html.includes('Louisiana LAWATS unemployment wage file'));
       assert.ok(html.includes('Quarter 1 upload file'));
+      assert.ok(html.includes('EFTPS deposit packet'));
       assert.ok(html.includes('W-4 Step 4c extra federal withholding'));
       assert.ok(html.includes('State allowances or exemptions'));
       assert.ok(html.includes('SDI / PFML'));
@@ -152,7 +176,10 @@ describe('payroll UI filing gaps from the desktop human test', () => {
       assert.equal(page.status, 200);
       const html = await page.text();
       assert.ok(html.includes('Form 941'));
-      assert.ok(html.includes('$'));
+      assert.ok(html.includes('$3,000.00'));
+      assert.ok(html.includes('$372.00'));
+      assert.ok(html.includes('Social Security tax (wages × 0.124)'));
+      assert.ok(html.includes('Total liability for the quarter'));
       assert.ok(!html.includes('WagesTipsCents'));
       const dash = renderPayrollDashboardHtml(loadPayrollStore(dir));
       assert.ok(dash.includes('th{') || dash.includes('white-space:nowrap'));
@@ -164,10 +191,16 @@ describe('payroll UI filing gaps from the desktop human test', () => {
       assert.ok(css.includes('max-width:1100px'));
       const form940 = await fetch(`${server.url}export/940`);
       assert.equal(form940.status, 200);
-      assert.ok((await form940.text()).includes('Form 940'));
+      const form940Html = await form940.text();
+      assert.ok(form940Html.includes('Form 940'));
+      assert.ok(form940Html.includes('FUTA tax deposited for the year'));
+      assert.ok(form940Html.includes('2027-02-01'));
       const w2 = await fetch(`${server.url}export/w2`);
       assert.equal(w2.status, 200);
-      assert.ok((await w2.text()).includes('Form W-2'));
+      const w2Html = await w2.text();
+      assert.ok(w2Html.includes('Form W-2'));
+      assert.ok(w2Html.includes('f Employee address and ZIP'));
+      assert.ok(w2Html.includes('12 Oak St'));
       assert.equal(exportForm940(dir, {}, 'json').filename.endsWith('.json'), true);
       assert.equal(exportW2(dir, {}, 'json').filename.endsWith('.json'), true);
       assert.equal(exportForm941(dir, 1, {}, 'json').filename.endsWith('.json'), true);
